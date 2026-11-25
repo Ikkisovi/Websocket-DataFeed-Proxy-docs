@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>能预测波动率，为什么依然赚不到钱？ · LeanData Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@500;600&display=swap">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/reports/reports.css">
+  <style>
+    html[data-lang="zh"] .en { display: none !important; }
+    html[data-lang="en"] .zh { display: none !important; }
+    .reports-page { --f-display: "Instrument Serif", "Noto Serif SC", Georgia, serif; }
+    .lang-toggle { font-family: var(--f-mono); font-size: 11px; padding: 5px 11px; border: 1px solid #cfd8cc; background: #fbfcf9; color: #355042; border-radius: 4px; cursor: pointer; transition: background .12s, border-color .12s; }
+    .lang-toggle:hover { background: #edf2e8; border-color: #486455; }
+    .story-body { max-width: 820px; margin: 0 auto; padding: 12px 28px 64px; font-size: 15.5px; line-height: 1.88; color: #2b3b30; }
+    html[data-lang="en"] .story-body { font-size: 15.5px; line-height: 1.78; }
+    .story-body h2 { font-family: var(--f-display); font-size: clamp(26px, 3vw, 36px); font-weight: 400; line-height: 1.3; margin: 52px 0 18px; color: #1d2e23; border-top: 1px solid #dfe5d9; padding-top: 28px; }
+    .story-body h3 { font-size: 16px; font-weight: 600; color: #25372c; margin: 28px 0 12px; }
+    .story-body p { margin: 0 0 18px; }
+    .story-body ul, .story-body ol { margin: 0 0 20px; padding-left: 22px; }
+    .story-body li { margin-bottom: 8px; }
+    .story-body code { font-family: var(--f-mono); font-size: 12.5px; background: #edf1e7; color: #274435; padding: 1px 5px; border-radius: 3px; }
+    .tldr-box { background: #f1f4ed; border-left: 3px solid #486455; padding: 22px 24px; margin: 24px 0 36px; border-radius: 0 4px 4px 0; }
+    .tldr-box .eyebrow { margin: 0 0 10px; display: block; }
+    .tldr-box ol { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.78; }
+    .tldr-box li { margin-bottom: 10px; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 26px 0 32px; }
+    .kpi-card { background: #f1f4ed; border: 1px solid #dfe5d9; padding: 16px 16px 14px; }
+    .kpi-card .k { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #637767; }
+    .kpi-card .v { font-family: var(--f-display); font-size: 32px; line-height: 1.15; color: #25372c; margin: 6px 0 4px; }
+    .kpi-card .s { font-size: 11.5px; color: #68756a; line-height: 1.45; }
+    .report-chart img { width: 100%; height: auto; display: block; border-radius: 2px; }
+    .report-table-wrap { overflow-x: auto; margin: 24px 0 28px; }
+    .report-table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fbfcf9; }
+    .report-table-wrap caption { text-align: left; font-size: 12px; color: #6d7969; margin-bottom: 10px; }
+    .report-table-wrap th, .report-table-wrap td { padding: 9px 11px; border-bottom: 1px solid #dfe5d9; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .report-table-wrap th:first-child, .report-table-wrap td:first-child { text-align: left; }
+    .report-table-wrap thead th { font-family: var(--f-mono); font-size: 11px; font-weight: 500; color: #5b6d5e; background: #f1f4ed; border-top: 1px solid #d4dccd; }
+    .report-table-wrap tr.hl td, .report-table-wrap tr.hl th { background: #eaf0e4; font-weight: 600; color: #1d2e23; }
+    .callout { background: #f5f7f1; border: 1px solid #d9e1d2; padding: 16px 20px; margin: 22px 0; font-size: 14px; color: #36473b; }
+    .research-downloads { background: #f1f4ed; border: 1px solid #dfe5d9; padding: 20px 24px; margin: 36px 0; }
+    .research-downloads strong { font-size: 13px; letter-spacing: .04em; color: #25372c; }
+    .research-downloads ul { margin: 12px 0 8px; font-size: 13.5px; }
+    .research-footnote { font-size: 12px; color: #6d7969; margin: 10px 0 0; }
+    .story-footer { max-width: 820px; margin: 0 auto; padding: 26px 28px 48px; border-top: 1px solid #dfe5d9; display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: #7a8577; flex-wrap: wrap; }
+    @media (max-width: 760px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .story-body { padding: 8px 18px 48px; }
+    }
+  </style>
+</head>
+<body>
+<div class="proxy-app reports-page">
+  <header class="topbar editorial-topbar">
+    <a class="brand" href="/"><span class="dot" aria-hidden="true"></span><strong>Leandata</strong></a>
+    <div class="divider"></div>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="/docs/"><span class="zh">数据文档</span><span class="en">Documentation</span></a>
+      <a href="/research-data"><span class="zh">研究数据</span><span class="en">Research Data</span></a>
+      <a href="/reports/vix-vol-monetization-2026/" aria-current="page"><span class="zh">研究报告</span><span class="en">Research Reports</span></a>
+      <a href="/alternative-data/"><span class="zh">另类数据</span><span class="en">Alternative Data</span></a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="meta">
+      
+      <button id="lang-btn" class="lang-toggle" type="button" aria-label="Switch language">English</button>
+    </div>
+  </header>
+
+  <main>
+    <header class="story-hero">
+      <a class="report-back" href="/research-data">
+        <span class="zh">← 返回 LeanData Research</span>
+        <span class="en">← Back to LeanData Research</span>
+      </a>
+      <p class="eyebrow">VOLATILITY &amp; OPTIONS RESEARCH · EMPIRICAL STUDY (2016–2026)</p>
+      <h1>
+        <span class="zh">能预测波动率，为什么依然赚不到钱？</span>
+        <span class="en">If You Can Forecast Volatility, Why Is It So Hard to Monetize?</span>
+      </h1>
+      <p class="story-deck">
+        <span class="zh">从 VIX 期限结构与隔夜方差陷阱出发，经跨市场流动性因子 Liq5 的样本外预测，到真实 Theta Bid/Ask 报价的 SPX/SPXW 多日跨式空头实证。</span>
+        <span class="en">From the overnight-variance trap in VIX term-structure VRP, through cross-market liquidity forecasting (Liq5), to real Theta Bid/Ask multi-day SPX/SPXW short straddles.</span>
+      </p>
+      <div class="story-meta">
+        <span class="author-mark" aria-hidden="true">LD</span>
+        <div>
+          <strong>LeanData Research Desk</strong><br>
+          <span class="zh">2026-11-25 · 数据覆盖 2016-01 至 2026-09（含 2025-11 至 2026-09 新鲜盲测）</span>
+          <span class="en">2026-11-25 · Sample 2016-01 to 2026-09 (incl. fresh blind OOS 2025-11 to 2026-09)</span>
+        </div>
+        <a href="#downloads"><span class="zh">下载复现数据 ↓</span><span class="en">Download Data ↓</span></a>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="k"><span class="zh">隔夜方差占比</span><span class="en">Overnight Variance Share</span></div>
+          <div class="v">40.8%</div>
+          <div class="s"><span class="zh">纯盘中 RV 会将 VRP 虚增近一倍</span><span class="en">RTH-only RV nearly doubles apparent VRP</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="k"><span class="zh">Liq5 样本外 R²</span><span class="en">Liq5 Walk-Forward R²</span></div>
+          <div class="v">0.640</div>
+          <div class="s"><span class="zh">2019–2026 滚动 5D 预测（HAR 0.533）</span><span class="en">2019–2026 5D log(RV) OOS (vs HAR 0.533)</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="k"><span class="zh">SPXW 2022–25 回撤</span><span class="en">SPXW 2022–25 MaxDD</span></div>
+          <div class="v">-19.7%</div>
+          <div class="s"><span class="zh">Liq5 门控 21D 跨式 vs 一直卖 -64.1%</span><span class="en">Liq5-gated 21D straddle vs -64.1% always-on</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="k"><span class="zh">2026 新鲜盲测夏普</span><span class="en">2026 Blind OOS Sharpe</span></div>
+          <div class="v">+2.09</div>
+          <div class="s"><span class="zh">SPXW 组合限价（50%点差）vs +1.44</span><span class="en">SPXW combo limit (50% spread) vs +1.44</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="story-body">
+      <div class="tldr-box">
+        <span class="eyebrow">EXECUTIVE SUMMARY · <span class="zh">核心结论</span><span class="en">KEY FINDINGS</span></span>
+        <ol class="zh">
+          <li><strong>波动率风险溢价（VRP）真实存在，但“纯盘中 RV”口径会把它虚增近一倍</strong>：ES 隔夜方差占全天总方差的 <strong>40.8%</strong>。补回隔夜方差后，各期限真实 VRP 为 <strong>+2.2 到 +5.5 点</strong>（而非纯盘中口径下的 +5.2 到 +9.8 点），且隐含波动率对未来已实现波动率的预测 R² 随期限迅速衰减（<code>VIX1D</code> 0.68 → <code>VIX</code> 0.34 → <code>VIX6M</code> 0.006）。</li>
+          <li><strong>买 VIX 做对冲只适合短期防急性崩盘，长期必被负 Carry 拖垮</strong>：多头 <code>VX</code> 期货在 2020 COVID 与 2018 Volmageddon 中能扭亏为盈，但全周期拉低夏普且在 2022 阴跌熊市失效；<code>VXTH</code>（买虚值 VIX Call）剔除 2020 COVID 后夏普从 0.92 骤降至 <strong>0.38</strong>（同期 SPX 为 0.76）。</li>
+          <li><strong>跨市场流动性因子 <code>Liq5</code> 显著提升短期波动率预测，但直接做股票降杠杆反而略输极简 <code>HAR</code></strong>：2019–2026 严格年度滚动样本外 5 日波动预测 R² 从 <code>0.566</code> 跃升至 <strong><code>0.640</code></strong>；但因为波动率对称，反应更快的 <code>Liq5</code> 在急跌当天砍仓更容易踏空次日 V 型反弹。</li>
+          <li><strong>真正能变现的地方在期权定价面——真实 Bid/Ask 报价的 <code>SPXW</code> 多日跨式空头</strong>：冻结 2016–2018 参数（<code>VIX − Liq5_5d &gt; q67</code>，<code>delay-0</code> 收盘前执行），在 2022–2025 将一直卖跨式的 <strong>-64.1% 回撤压到 -19.7%</strong>，并在 2025-11 至 2026-09 新鲜盲测中跑赢全部 5 个指数基准。但前提极其明确：<strong>必须持有 ~21 天并走组合限价单（≤50% 点差）</strong>。</li>
+        </ol>
+        <ol class="en">
+          <li><strong>The Volatility Risk Premium (VRP) is real, but RTH-only RV nearly doubles it</strong>: Overnight variance accounts for <strong>40.8%</strong> of total ES variance. Restoring overnight variance brings true 24h VRP to <strong>+2.2 to +5.5 vol pts</strong> (versus +5.2 to +9.8 under RTH-only RV), while forward RV R² decays sharply with tenor (<code>VIX1D</code> 0.68 → <code>VIX</code> 0.34 → <code>VIX6M</code> 0.006).</li>
+          <li><strong>Long-VIX hedges protect against acute crashes but bleed Sharpe in the long run</strong>: Long <code>VX</code> futures turn 2020 COVID (-16.5% SPX) into +4.6%, yet lower full-period Sharpe and fail in slow-grind bear markets (2022). Excluding 2020 COVID, CBOE <code>VXTH</code> (VIX call tail hedge) drops to a <strong>0.38</strong> Sharpe vs. <strong>0.76</strong> for SPX.</li>
+          <li><strong>Cross-market liquidity model <code>Liq5</code> pushes 5-day walk-forward OOS R² to <code>0.640</code>—yet trails plain <code>HAR</code> for equity vol-targeting</strong>: Because volatility is symmetric, reacting faster to acute selloffs causes <code>Liq5</code> to cut equity exposure right before sharp V-shaped next-day rebounds.</li>
+          <li><strong>Monetization works where volatility is directly priced: real Bid/Ask <code>SPXW</code> multi-day short straddles</strong>: Using frozen pre-2019 parameters (<code>VIX − Liq5_5d &gt; q67</code> at <code>delay-0</code>), <code>Liq5_top3</code> slashes 2022–2025 MaxDD on 15% margin from <strong>-64.1% to -19.7%</strong> and beats always-on across 5/5 indices in the fresh 2025-11..2026-09 blind test (<code>SPXW</code> net Sharpe <strong>+2.09 vs. +1.44</strong>). Viability strictly requires <strong>~21-day holding periods and combo limit execution (≤50% spread)</strong>.</li>
+        </ol>
+      </div>
+
+      <h2 id="sec-vrp">
+        <span class="zh">一、先避开一个经典计量陷阱：把 24 小时隐含波动减去纯盘中 RV</span>
+        <span class="en">1. The Measurement Trap: Comparing 24-Hour Implied Vol to RTH-Only Realized Vol</span>
+      </h2>
+      <p class="zh">量化研究里最常见的隐蔽偏差，是直接拿 CBOE 的 <code>VIX</code>（定价包含隔夜与周末的 24 小时全周期波动率）减去美股盘中（RTH 09:30–16:00）的 5 分钟已实现波动率。在 2016–2025 的 ES 分钟线数据上，<strong>隔夜跳空方差 <code>on2</code> 占了全天总方差的 40.8%</strong>。遗漏隔夜部分会把各期限 VRP 虚增 3–4 个波动率点，并把 <code>IV &gt; RV</code> 占比虚高到 91–100%：</p>
+      <p class="en">A surprisingly common pitfall in volatility research is subtracting regular-trading-hours (RTH 09:30–16:00 NY) realized volatility from CBOE VIX indices, which price full 24-hour variance including overnight and weekend gaps. Across 2016–2025 ES minute bars, <strong>overnight squared returns account for 40.8% of total variance</strong>. Omitting overnight variance inflates apparent VRP by 3–4 vol points and pushes the share of days with <code>IV &gt; RV</code> from 77–87% to 91–100%:</p>
+
+      <figure class="report-chart">
+        <img src="./fig1_vrp_term_structure.png" alt="VIX Term Structure vs Realized Volatility">
+        <figcaption>
+          <span class="zh">图 1 · 左：纯盘中 RTH 口径与真实 24 小时（RTH+隔夜）口径下的各期限平均 VRP（TEST 2019–2025，VIX1D 为 2022-05 起 865 个交易日）；右：各期限隐含波动率对匹配前瞻窗口已实现波动率的解释度 R²。</span>
+          <span class="en">Figure 1 · Left: Mean VRP under naive RTH-only RV vs. true 24h (RTH + overnight) RV across CBOE tenors (TEST 2019–2025; VIX1D 2022-05+, n=865). Right: Forward RV predictive R² by tenor.</span>
+        </figcaption>
+      </figure>
+
+      <div class="report-table-wrap">
+        <table>
+          <caption>
+            <span class="zh">表 1 · 各期限隐含波动率 vs 匹配前瞻窗口已实现波动率（严格截断末尾 h 天防跨界泄漏）</span>
+            <span class="en">Table 1 · CBOE Implied Volatility vs. Matching-Horizon Forward Realized Volatility (strictly truncated by h sessions at segment boundaries)</span>
+          </caption>
+          <thead>
+            <tr>
+              <th><span class="zh">期限（前瞻窗口）</span><span class="en">Tenor (Horizon)</span></th>
+              <th><span class="zh">仅盘中 RTH VRP</span><span class="en">RTH-Only VRP</span></th>
+              <th><span class="zh">真实 24h VRP</span><span class="en">True 24h VRP</span></th>
+              <th><span class="zh">真实 IV &gt; RV 占比</span><span class="en">True IV &gt; RV</span></th>
+              <th><span class="zh">前瞻 RV R² (TEST)</span><span class="en">Fwd RV R² (TEST)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>VIX1D</code> (1d, 2022-05+)</td><td>+5.15</td><td><strong>+2.23</strong></td><td>77.3%</td><td>0.680</td></tr>
+            <tr><td><code>VIX9D</code> (6d, TEST)</td><td>+7.08</td><td><strong>+3.48</strong></td><td>84.6%</td><td>0.627</td></tr>
+            <tr><td><code>VIX</code> (21d, TEST)</td><td>+7.54</td><td><strong>+3.77</strong></td><td>84.8%</td><td>0.338</td></tr>
+            <tr><td><code>VIX3M</code> (63d, TEST)</td><td>+8.99</td><td><strong>+5.01</strong></td><td>87.4%</td><td>0.079</td></tr>
+            <tr><td><code>VIX6M</code> (126d, TEST)</td><td>+9.65</td><td><strong>+5.47</strong></td><td>84.6%</td><td>0.006</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sec-etf-hedge">
+        <span class="zh">二、为什么 VIX ETF 择时与长期买 VIX 对冲都很难跑赢？</span>
+        <span class="en">2. Why VIX ETP Timing and Long-VIX Hedges Underperform</span>
+      </h2>
+      <h3><span class="zh">1. 空波动率 ETF 择时：赚钱的是“持有溢价”，不是“择时”</span><span class="en">2.1 Short-Vol ETP Timing: The Edge Is Carry, Not Timing</span></h3>
+      <p class="zh">我们在 <code>SVXY / VIXY / UVXY</code>（2016–2025-10-24，5 bp 换手）上检验了全部期限结构斜率（<code>VIX9D/VIX</code>、<code>VIX/VIX3M</code>、<code>VIX3M/VIX6M</code>、<code>VIX1D/VIX9D</code>）、<code>VRP</code>、<code>VVIX</code> 与 <code>SKEW</code>。三个 ETF × 三个持有期（1 / 5 / 21 天）下，没有任何状态在 TRAIN（2016–2018）和 TEST（2019–2025）上同号且 |t| &gt; 2。在 <code>delay-1</code> 交易回测中，TEST 期所有择时臂相对一直持有的 ΔSharpe 95% block-bootstrap 置信区间全部跨 0；即使放宽到当日收盘前执行的 <code>delay-0</code>，<code>VIX &lt; VIX3M</code> 虽把点估计拉高到 <code>0.745</code>（MaxDD 从 -62% 降至 -33%），95% CI 依然跨 0（<code>[-0.24, +0.79]</code>）。</p>
+      <p class="en">Testing all term-structure slopes (<code>VIX9D/VIX</code>, <code>VIX/VIX3M</code>, <code>VIX3M/VIX6M</code>, <code>VIX1D/VIX9D</code>), <code>VRP</code>, <code>VVIX</code>, and <code>SKEW</code> across <code>SVXY / VIXY / UVXY</code> and horizons of 1, 5, and 21 sessions yields zero states with same-sign |t| &gt; 2 in both TRAIN (2016–2018) and TEST (2019–2025). Every delay-1 timing rule spans zero in its 95% block-bootstrap ΔSharpe CI vs. always-on; even at delay-0 (15:55 execution), <code>VIX &lt; VIX3M</code> improves point estimates (<code>0.745</code> vs. <code>0.530</code>, MaxDD -33% vs. -62%) but its 95% CI still spans zero (<code>[-0.24, +0.79]</code>).</p>
+
+      <h3><span class="zh">2. 买 VIX 做对冲：短期凸性极强，长期必被 Carry 拖累</span><span class="en">2.2 Buying VIX as a Hedge: Acute Crash Insurance, Long-Run Bleed</span></h3>
+      <ul class="zh">
+        <li><strong>独立持有 VIX 多头 ETP 无法长期生存</strong>：2016–2025 期间，做多 <code>VIXY</code> 年化复利 <strong>-48.8%</strong>，做多 <code>UVXY</code> 年化复利 <strong>-70% ~ -83%</strong>。</li>
+        <li><strong>配置 <code>VX</code> 期货对冲 SPX</strong>：2020 COVID 期间 SPX 跌 -16.5%，叠加 20% 择时多头 <code>VX</code> 可扭转为 +4.6%；但拉长到完整周期，SPX TEST 夏普从 <code>0.676</code> 降至 <code>0.638</code>（10% 常持）与 <code>0.668</code>（20% 择时），且在 2022 阴跌熊市毫无保护（SPX -23.7% vs 择时对冲 -24.8%）。</li>
+        <li><strong>买虚值 VIX Call（<code>VXTH</code>）</strong>：全周期表面跑赢 SPX，但完全依赖 2020-03 单次 +66.5% 的极端暴涨；剔除 2020 COVID（2020-05..2025-10），<code>VXTH</code> 夏普骤降至 <strong>0.378</strong>（同期 SPX 为 <strong>0.764</strong>），2022 熊市大亏 -29.3%。</li>
+      </ul>
+      <ul class="en">
+        <li><strong>Standalone long-VIX ETPs decay relentlessly</strong>: Over 2016–2025, long <code>VIXY</code> compounded at <strong>-48.8%/yr</strong> and long <code>UVXY</code> at <strong>-70% to -83%/yr</strong>.</li>
+        <li><strong>Long <code>VX</code> futures overlay on SPX</strong>: Cushions acute crashes (2020 COVID SPX -16.5% → +4.6% with 20% timed VX), but lowers Sharpe across both TRAIN and TEST (0.638 / 0.668 vs. 0.676) and fails in 2022's slow-grind bear market (-24.8% vs. -23.7%).</li>
+        <li><strong>VIX Call tail hedge (<code>VXTH</code>)</strong>: Outperformance over 2013–2025 relies entirely on a single +66.5% payout in 2020-03. Excluding COVID (2020-05..2025-10), <code>VXTH</code> Sharpe collapses to <strong>0.378</strong> vs. <strong>0.764</strong> for SPX, losing -29.3% in 2022.</li>
+      </ul>
+
+      <h2 id="sec-liq5">
+        <span class="zh">三、跨市场流动性因子 <code>Liq5</code>：把 5 日波动预测 R² 推到 0.640</span>
+        <span class="en">3. Cross-Market Liquidity Model <code>Liq5</code>: Lifting 5-Day OOS R² to 0.640</span>
+      </h2>
+      <p class="zh">既然单一 VIX 已被期货曲线定价，我们转向<strong>跨市场信用 + 近端期限结构 + 盘中微观结构</strong>。在控制住当前 <code>log(VIX)</code> 与过去 5 日 <code>log(RV)</code> 后，筛选出 4 个在 2016–2020 与 2021–2026 两段均高度稳健、方向一致的正交增量因子：</p>
+      <p class="en">Controlling for <code>log(VIX)</code> and trailing 5-day <code>log(RV)</code>, four orthogonal cross-market and microstructure features deliver consistent, statistically strong incremental power for next-5-day realized volatility across both 2016–2020 and 2021–2026:</p>
+      <ol class="zh">
+        <li><strong><code>VIX9D / VIX</code></strong>（两段增量 NW t = <strong>+7.44 / +7.67</strong>）：近端相对 30 天抬升，短期流动性压力极易延续。</li>
+        <li><strong><code>HYG / IEF</code> 5 日跌幅</strong>（t = <strong>+3.00 / +2.23</strong>）：信用利差走阔，确认跨市场资金面收紧。</li>
+        <li><strong>ES 5 日隔夜方差占比 <code>on_share5</code></strong>（t = <strong>-3.12 / -4.69</strong>，稳健负号）：隔夜跳空型波动消退快，盘中持续放量抛售才会演变成多日风险窗口。</li>
+        <li><strong>尾部偏度 <code>SKEW</code></strong>（t = <strong>-2.81 / -2.90</strong>，稳健负号）：固定 VIX 下 <code>SKEW</code> 下降，意味着平值波动追上尾部，风险正在当下兑现。</li>
+      </ol>
+      <ol class="en">
+        <li><strong><code>VIX9D / VIX</code></strong> (incremental NW t = <strong>+7.44 / +7.67</strong>): Short-end curve flattening signals acute near-term stress persistence.</li>
+        <li><strong><code>HYG / IEF</code> 5-day drop</strong> (t = <strong>+3.00 / +2.23</strong>): Credit spread widening confirms cross-asset funding stress.</li>
+        <li><strong>ES 5-day overnight variance share <code>on_share5</code></strong> (t = <strong>-3.12 / -4.69</strong>, negative): Overnight news gaps mean-revert quickly; sustained intraday RTH selling persists into multi-day stress regimes.</li>
+        <li><strong><code>SKEW</code></strong> (t = <strong>-2.81 / -2.90</strong>, negative): Falling SKEW at a given VIX level means ATM volatility is catching up to OTM wings—stress is no longer distant tail insurance.</li>
+      </ol>
+
+      <figure class="report-chart">
+        <img src="./fig2_liq5_walkforward_forecast.png" alt="Liq5 Walk-Forward Volatility Forecast">
+        <figcaption>
+          <span class="zh">图 2 · 左：2019–2026 严格年度扩展 Walk-Forward 样本外 5 日 log(RV) 预测精度（每年末重训、末尾截断 5 天防泄漏）；右：2024–2026 真实 5 日已实现波动率与 Liq5 样本外预测轨迹。</span>
+          <span class="en">Figure 2 · Left: Annual expanding walk-forward OOS accuracy for 5-day log(RV) over 2019–2026 (strict 5-day boundary seal). Right: Realized next-5-day vol vs. Liq5 OOS forecast (2024–2026).</span>
+        </figcaption>
+      </figure>
+
+      <h2 id="sec-paradox">
+        <span class="zh">四、股票组合的悖论：波动率预测更准，为什么夏普略输极简 <code>HAR</code>？</span>
+        <span class="en">4. The Equity Paradox: Better Volatility Forecasts Do Not Beat Plain <code>HAR</code></span>
+      </h2>
+      <p class="zh">将 <code>Liq5</code> 与经典的 3 因子 <code>HAR</code>（仅用过去 1d / 5d / 22d 已实现波动率做线性回归）同时接入动态降杠杆规则 w = min(1, 15% / σ̂)，在 SPY（2019–2026-09）与 B0 选股组合（2022–2025-10）上对称对比原始、<code>EMA5</code>、<code>EMA10</code>、10% 滞回区间与 2 日持续确认 5 种平滑变体。尽管 <code>Liq5</code> 在 SPY 上给出了最低的最大回撤（<strong>-22.9%</strong> vs 无对冲 -33.8%），但在 <code>delay-0</code> 下，全部 5 种变体的夏普均略低于更慢、更简单的纯 <code>HAR</code>（SPY <code>0.842 vs 0.890</code>；B0 <code>0.694 vs 0.792</code>）。</p>
+      <p class="en">Plugging <code>Liq5</code> and the classic 3-factor <code>HAR</code> (1d / 5d / 22d realized vol) into vol-targeted de-levering w = min(1, 15% / σ̂) across SPY (2019–2026-09) and our B0 equity book (2022–2025-10)—testing raw, <code>EMA5</code>, <code>EMA10</code>, 10% hysteresis bands, and 2-day persistence symmetrically—reveals a striking paradox: while <code>Liq5</code> trims MaxDD further (-22.9% vs. -33.8% unhedged SPY), plain <code>HAR</code> beats <code>Liq5</code> on Sharpe in 5/5 delay-0 variants (SPY <code>0.890 vs. 0.842</code>; B0 <code>0.792 vs. 0.694</code>).</p>
+
+      <figure class="report-chart">
+        <img src="./fig3_equity_vs_hedge_paradox.png" alt="Equity Vol-Targeting Paradox and Long-VIX Carry Drag">
+        <figcaption>
+          <span class="zh">图 3 · 左：2019–2026 SPY 严格滚动样本外动态降杠杆累计超额收益曲线；右：SPX 测试期多头 VX 对冲、剔除 COVID 后的 VXTH 与波动率降杠杆夏普对比。</span>
+          <span class="en">Figure 3 · Left: 2019–2026 SPY walk-forward excess growth under HAR vs. Liq5 vol-targeting. Right: Long-VIX carry drag (VX futures &amp; ex-COVID VXTH) vs. HAR de-levering on SPX TEST.</span>
+        </figcaption>
+      </figure>
+
+      <div class="callout">
+        <span class="zh"><strong>机理拆解</strong>：波动率 σ 是对称的，而夏普取决于 μ/σ。<code>Liq5</code> 对单日急跌反应极快，往往在暴跌当天收盘砍仓、正好踏空次日剧烈的 V 型技术反弹。我们对 2016–2026 ES 1 分钟线的日内执行检验也印证了这一点：<strong>触发减仓次日的 09:30 开盘是最差卖点</strong>，等到下午 15:00–15:55 或分批 TWAP 减仓，历史上平均比开盘多卖 +8 ~ +20 bp。</span>
+        <span class="en"><strong>Mechanism</strong>: Volatility σ is symmetric, while Sharpe depends on μ/σ. Because <code>Liq5</code> reacts rapidly to acute selloffs, it cuts equity weight right before violent next-day V-shaped rebounds. Intraday ES 1-minute analysis (2016–2026) confirms the same timing trap: on de-levering days, selling at the <strong>09:30 open is the worst clock</strong>; waiting until 15:00–15:55 or TWAPing saves +8 to +20 bps on average.</span>
+      </div>
+
+      <h2 id="sec-straddle">
+        <span class="zh">五、把 <code>Liq5</code> 放回它真正该去的地方：真实 Bid/Ask 报价的 <code>SPXW</code> 多日跨式空头</span>
+        <span class="en">5. Where <code>Liq5</code> Belongs: Real Bid/Ask Multi-Day <code>SPXW</code> Short Straddles</span>
+      </h2>
+      <p class="zh"><code>Liq5</code> 预测的是“未来 5 天是否爆发急性波动扩张”，它真正对口的工具是<strong>直接定价波动率的期权空头</strong>。我们采用 <strong>Theta Data 真实 EOD 全链 Bid/Ask 报价</strong>（2022-01 至 2026-09），严格划分为 <strong>2022–2025-10 历史期</strong>与 <strong>2025-10-27..2026-09-04 新鲜盲测期</strong>，使用<strong>冻结在 2018 年底前</strong>的 <code>Liq5</code> 参数（<code>VIX − Liq5_5d &gt; q67</code>，<code>delay-0</code>），模拟<strong>同一张合约多日持有</strong>（含每日 Black-Scholes Delta 对冲与 1 bp 对冲成本，按 <strong>15% 名义本金保证金</strong>计算真实 ROE）。</p>
+      <p class="en">Because <code>Liq5</code> forecasts acute 5-day volatility expansion, its natural home is gating short volatility directly. Using <strong>real Theta Data EOD Bid/Ask chains</strong> (2022-01 to 2026-09, split into historical 2022–2025-10 and fresh blind 2025-10-27..2026-09-04) and frozen pre-2019 <code>Liq5</code> parameters (<code>VIX − Liq5_5d &gt; q67</code>, <code>delay-0</code>), we simulate holding the exact same ~30d ATM contract for up to 21 sessions (exiting early if <code>Liq5</code> flips OFF), with daily Black-Scholes delta hedging (1 bp hedge cost) and <strong>15% notional margin capital</strong> accounting.</p>
+
+      <figure class="report-chart">
+        <img src="./fig4_spxw_real_bidask_straddle.png" alt="Real Bid/Ask Multi-Day SPXW Short Straddle">
+        <figcaption>
+          <span class="zh">图 4 · 左：2022–2026 真实 Theta EOD 报价下 SPXW 21 天持仓跨式空头累计资金曲线（15% 保证金口径，组合限价吃 50% 点差，黄色阴影为 2025-11..2026-09 新鲜盲测）；右：5 天 / 10 天 / 21 天持仓在不同成交点差假设下的净夏普对比。</span>
+          <span class="en">Figure 4 · Left: Cumulative ROE on 15% margin capital for real SPXW 21-day-hold short straddles under Combo Limit (50% spread), with the fresh 2025-11..2026-09 blind window shaded. Right: Net Sharpe sensitivity across hold horizon and spread execution.</span>
+        </figcaption>
+      </figure>
+
+      <div class="report-table-wrap">
+        <table>
+          <caption>
+            <span class="zh">表 2 · 真实 Theta Bid/Ask 报价 SPXW 多日跨式空头（max_hold=21d，15% 保证金 ROE，未含保证金国债利息）</span>
+            <span class="en">Table 2 · Real Theta Bid/Ask SPXW Multi-Day Short Straddles (max_hold=21d, ROE on 15% margin capital, excluding T-bill interest on cash margin)</span>
+          </caption>
+          <thead>
+            <tr>
+              <th><span class="zh">成交假设（EOD 中位全价差 140 bp）</span><span class="en">Fill Model (Median EOD Spread 140 bp)</span></th>
+              <th><span class="zh">样本窗口</span><span class="en">Window</span></th>
+              <th>Always-On (Sh / Ann / DD)</th>
+              <th>Liq5_top3 (Sh / Ann / DD)</th>
+              <th>ΔSharpe [95% CI]</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Mid (0% spread)</td><td>2022-01..2025-10</td><td>-0.24 / -7.2% / -55.8%</td><td>+0.59 / +10.8% / -16.9%</td><td>+0.83 [-0.06, +1.78]</td></tr>
+            <tr><td>Mid (0% spread)</td><td>Blind 2025-11..2026-09</td><td>+1.66 / +40.3% / -9.6%</td><td>+2.24 / +54.1% / -8.3%</td><td>+0.58 [-0.06, +1.28]</td></tr>
+            <tr class="hl"><td><span class="zh">组合限价（吃 50% 点差）</span><span class="en">Combo Limit (50% spread)</span></td><td>2022-01..2025-10</td><td>-0.45 / -13.6% / -64.1%</td><td>+0.20 / +3.7% / -19.7%</td><td>+0.65 [-0.25, +1.56]</td></tr>
+            <tr class="hl"><td><span class="zh">组合限价（吃 50% 点差）</span><span class="en">Combo Limit (50% spread)</span></td><td>Blind 2025-11..2026-09</td><td>+1.44 / +35.1% / -9.6%</td><td>+2.09 / +50.3% / -8.3%</td><td>+0.66 [-0.03, +1.39]</td></tr>
+            <tr><td><span class="zh">市价跨价（吃 100% 点差）</span><span class="en">Market Cross (100% spread)</span></td><td>2022-01..2025-10</td><td>-0.65 / -20.0% / -70.9%</td><td>-0.17 / -3.3% / -32.9%</td><td>+0.48 [-0.42, +1.34]</td></tr>
+            <tr><td><span class="zh">市价跨价（吃 100% 点差）</span><span class="en">Market Cross (100% spread)</span></td><td>Blind 2025-11..2026-09</td><td>+1.21 / +29.9% / -9.6%</td><td>+1.94 / +46.6% / -8.3%</td><td>+0.73 [-0.03, +1.54]</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="zh">在 2025-11 至 2026-09 的新鲜盲测中，我们同步横向对比了原版 <code>HAR-X</code>、<code>HAR-X + Liq5</code> 双门槛以及单纯 <code>VIX9D &lt; VIX</code>：在 <code>delay-0</code> 下，<code>HAR-X</code> 与双门槛因频繁开关在 <code>SPX / SPXW / NDX</code> 上显著跑输一直卖，单纯 <code>VIX9D &lt; VIX</code> 也在 5/5 指数上跑输一直卖；<strong>唯有 <code>Liq5_top3</code> 在全部 5 个指数基准上同时胜出</strong>。</p>
+      <p class="en">In the same 10-month blind test (<code>delay-0</code>), slow <code>HAR-X</code> and the double-gate significantly underperformed always-on across <code>SPX / SPXW / NDX</code> due to excess switching, and simple <code>VIX9D &lt; VIX</code> lost to always-on across 5/5 indices. <strong>Only <code>Liq5_top3</code> beat always-on across all 5 index underlyings</strong> and held up under real 21-day Bid/Ask execution.</p>
+
+      <h2 id="sec-takeaways">
+        <span class="zh">六、给量化研究者的 4 条落地准则</span>
+        <span class="en">6. Four Practical Rules for Volatility Research</span>
+      </h2>
+      <ol class="zh">
+        <li><strong>计量口径决定一半结论</strong>：测美股指数 VRP 必须补回隔夜跳空方差，否则会把溢价与胜率严重高估。</li>
+        <li><strong>预测目标必须与交易工具对齐</strong>：高精度 5 日波动率预测（<code>Liq5</code>）用在股票端容易被 V 型反弹反噬，用在期权空头端防急性 Gamma/Vega 爆仓才能兑现正增量。</li>
+        <li><strong>真实点差决定持仓周期</strong>：面对 140–189 bp 的真实跨式买卖价差，5 天滚仓必被点差吃死；拉长持仓至 ~21 天（仅在 <code>Liq5</code> 触发风险时提前平仓）并走组合限价单控制在半点差内，是纸面夏普转化为实盘正收益的硬门槛。</li>
+        <li><strong>严格守住执行时钟</strong>：<code>Liq5</code> 期权门控高度依赖 <code>delay-0</code>（收盘前 15:55 执行）；拖延到次日收盘（<code>delay-1</code>）会错失冲击解除后的首日 vol-crush 收益。</li>
+      </ol>
+      <ol class="en">
+        <li><strong>Match the variance clock</strong>: Always include overnight variance when measuring equity index VRP; RTH-only RV inflates apparent VRP by nearly 2x.</li>
+        <li><strong>Match the forecast to the payoff</strong>: Fast 5-day volatility forecasts (<code>Liq5</code>) whipsaw equity vol-targeting on V-rebounds, but add genuine risk-adjusted value when gating short-gamma/short-vega option books.</li>
+        <li><strong>Real spreads dictate holding periods</strong>: Against 140–189 bp real EOD straddle spreads, 5-day rolling bleeds out. Holding ~21 sessions (exiting early only on <code>Liq5</code> risk triggers) with combo limit fills (≤50% spread) is the real-world viability threshold.</li>
+        <li><strong>Respect the execution clock</strong>: <code>Liq5</code> option gating requires <code>delay-0</code> (15:55 close execution); waiting until next-day close (<code>delay-1</code>) misses the post-shock vol-crush session.</li>
+      </ol>
+
+      <div class="research-downloads" id="downloads">
+        <strong><span class="zh">复现数据与高清图表下载</span><span class="en">Reproducible Data &amp; High-Res Figures</span></strong>
+        <ul>
+          <li><a href="./forecast.csv" download><span class="zh">Walk-Forward 5 日波动率预测汇总 (forecast.csv)</span><span class="en">Walk-Forward 5D Volatility Forecast Summary (forecast.csv)</span></a></li>
+          <li><a href="./policy_summary.csv" download><span class="zh">SPY / B0 动态降杠杆对照汇总 (policy_summary.csv)</span><span class="en">SPY / B0 Vol-Targeting Policy Comparison (policy_summary.csv)</span></a></li>
+          <li><a href="./straddle_blind_2026.csv" download><span class="zh">2020–2025 历史与 2026 5 指数盲测明细 (straddle_blind_2026.csv)</span><span class="en">2020–2025 Historical &amp; 2026 5-Index Blind Straddle Results (straddle_blind_2026.csv)</span></a></li>
+          <li><span class="zh">高清图表：</span><span class="en">Figures: </span><a href="./fig1_vrp_term_structure.png" download>Fig 1</a> · <a href="./fig2_liq5_walkforward_forecast.png" download>Fig 2</a> · <a href="./fig3_equity_vs_hedge_paradox.png" download>Fig 3</a> · <a href="./fig4_spxw_real_bidask_straddle.png" download>Fig 4</a></li>
+        </ul>
+        <p class="research-footnote">
+          <span class="zh">声明：研究结论均基于历史行情与 Theta EOD 真实报价，不构成任何投资建议。</span>
+          <span class="en">Disclaimer: All results are historical/EOD-quote empirical research and do not constitute investment advice.</span>
+        </p>
+      </div>
+    </div>
+
+    <footer class="story-footer">
+      <a href="/research-data"><span class="zh">← 回到 LeanData Research</span><span class="en">← Back to LeanData Research</span></a>
+      <span>LeanData Research · <span class="zh">量化实证笔记，不构成投资建议</span><span class="en">Empirical Research Note, Not Investment Advice</span></span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var TITLES = {
+    zh: '能预测波动率，为什么依然赚不到钱？ · LeanData Research',
+    en: 'If You Can Forecast Volatility, Why Is It So Hard to Monetize? · LeanData Research'
+  };
+  function setLang(lang) {
+    lang = (lang === 'en') ? 'en' : 'zh';
+    document.documentElement.setAttribute('data-lang', lang);
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-CN';
+    document.title = TITLES[lang];
+    var btn = document.getElementById('lang-btn');
+    if (btn) btn.textContent = (lang === 'zh') ? 'English' : '中文';
+    try { localStorage.setItem('leandata_report_lang', lang); } catch (e) {}
+  }
+  var q = new URLSearchParams(window.location.search).get('lang');
+  var saved = null;
+  try { saved = localStorage.getItem('leandata_report_lang'); } catch (e) {}
+  setLang(q || saved || 'zh');
+  var btn = document.getElementById('lang-btn');
+  if (btn) btn.addEventListener('click', function () {
+    setLang(document.documentElement.getAttribute('data-lang') === 'zh' ? 'en' : 'zh');
+  });
+})();
+</script>
+</body>
+</html>

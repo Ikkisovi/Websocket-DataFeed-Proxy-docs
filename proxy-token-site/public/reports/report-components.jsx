@@ -108,6 +108,31 @@ export function ReportFeature({ t, language, compact = false }) {
   </a>;
 }
 
+export const VIX_ARTICLE = "/reports/vix-vol-monetization-2026/";
+export function VixReportFeature({ t, language, compact = false }) {
+  const access = useResearchAccess();
+  const bars = [
+    { label: "VIX Only", val: 0.518, hi: false },
+    { label: "HAR", val: 0.533, hi: false },
+    { label: "VIX+HAR", val: 0.566, hi: false },
+    { label: "Liq5", val: 0.640, hi: true },
+  ];
+  return <a href={VIX_ARTICLE} className={`report-feature ${compact ? "in-library" : ""}`}>
+    <div className="report-feature-copy"><p className="eyebrow">VOLATILITY &amp; OPTIONS · {t("实证研究", "EMPIRICAL NOTE")}</p>
+      <h2>{t("能预测波动率，为什么依然赚不到钱？", "If You Can Forecast Volatility, Why Is It So Hard to Monetize?")}</h2>
+      <p>{t("从 VIX 期限结构与 40.8% 隔夜方差陷阱，到跨市场流动性因子 Liq5（样本外 R² 0.640），以及真实 Theta Bid/Ask 报价的 SPXW 21 天跨式空头盲测。", "From the 40.8% overnight-variance trap in VIX VRP, through cross-market Liq5 forecasting (0.640 OOS R²), to real Theta Bid/Ask multi-day SPXW short straddles.")}</p>
+      <span className="report-byline">LeanData Research <span>·</span> 2026.11.25 <span>·</span> {t("中英双语 · 含 2026 盲测", "EN / 中文 · incl. 2026 blind OOS")}</span>
+      <AccessNote t={t} state={access} />
+      <span className="report-read">{t("阅读全文", "Read the story")} ↗</span>
+    </div><div className="report-feature-art"><span>{t("5 日波动率样本外 R²（2019–2026 滚动）", "5D VOLATILITY WALK-FORWARD OOS R² (2019–2026)")}</span>
+      <figure className="report-chart compact"><svg viewBox="0 0 720 220" role="img" aria-label={t("5日波动率样本外预测 R² 对比", "5-day volatility walk-forward OOS R² comparison")}>
+        {[0.45, 0.55, 0.65].map(v => { const y = 175 - ((v - 0.40) / 0.30) * 145; return <g key={v}><line x1="46" x2="700" y1={y} y2={y} stroke="#e2e8df" /><text x="38" y={y + 4} textAnchor="end" fontSize="11" fill="#69756d">{v.toFixed(2)}</text></g>; })}
+        {bars.map((b, i) => { const x = 90 + i * 155; const h = ((b.val - 0.40) / 0.30) * 145; const y = 175 - h; return <g key={b.label}><rect x={x} y={y} width="84" height={h} fill={b.hi ? "#356657" : "#9aa89c"} /><text x={x + 42} y={y - 8} textAnchor="middle" fontSize="13" fontWeight={b.hi ? "600" : "400"} fill="#25372c">{b.val.toFixed(3)}</text><text x={x + 42} y="198" textAnchor="middle" fontSize="12" fill="#4c5c50">{b.label}</text></g>; })}
+      </svg></figure>
+    </div>
+  </a>;
+}
+
 export const FACTOR_STATS = "/reports/factor-stats/";
 export function FactorStatsFeature({ t }) {
   const access = useResearchAccess();
