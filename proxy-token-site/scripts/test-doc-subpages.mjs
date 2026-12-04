@@ -49,11 +49,10 @@ home.window.close();
 const tokenBundle = fs.readFileSync(new URL("../public/assets/token-page.js", import.meta.url), "utf8");
 for (const language of ["zh", "en"]) {
   const embedded = await render("/", language, tokenBundle);
-  for (const path of ["/docs/financial/eodhd/", "/docs/financial/morningstar/"]) {
+  for (const [path, times] of [["/docs/financial/eodhd/", [/06:45/, /18:15/]], ["/docs/financial/morningstar/", [/06:00/, /09:00/]]]) {
     const link = embedded.window.document.querySelector(`a[href="${path}"]`);
     assert(link, `Embedded homepage is missing ${path}`);
-    assert.match(link.textContent, /06:00/);
-    assert.match(link.textContent, /09:00/);
+    for (const time of times) assert.match(link.textContent, time);
   }
   assert(embedded.window.document.querySelector('a[href="/docs/universes/"]'));
   embedded.window.LeandataI18n.destroy();
@@ -62,10 +61,16 @@ for (const language of ["zh", "en"]) {
     const page = await render(path, language);
     const schedule = page.window.document.querySelector("main [data-update-schedule]");
     assert(schedule, `Update guidance is missing on ${path}`);
-    assert.match(schedule.textContent, /06:00/);
-    assert.match(schedule.textContent, /09:00/);
-    assert.match(schedule.textContent, /coverage/);
-    assert.match(schedule.textContent, language === "zh" ? /夏令时/ : /daylight saving/);
+    if (path.includes("/eodhd/")) {
+      assert.match(schedule.textContent, /06:45/);
+      assert.match(schedule.textContent, /18:15/);
+      assert.match(schedule.textContent, /coverage/);
+    } else {
+      assert.match(schedule.textContent, /06:00/);
+      assert.match(schedule.textContent, /09:00/);
+      assert.match(schedule.textContent, /coverage/);
+      assert.match(schedule.textContent, language === "zh" ? /夏令时/ : /daylight saving/);
+    }
     page.window.LeandataI18n.destroy();
     page.window.close();
   }
@@ -79,7 +84,8 @@ for (const language of ["zh", "en"]) {
   assert.match(main.textContent, /15:35/);
   assert.match(main.textContent, /America\/New_York/);
   assert.match(main.textContent, /snapshot_id/);
-  assert.equal(main.querySelectorAll("tbody tr").length, 7);
+  assert.equal(main.querySelectorAll("tbody tr").length, 10);
+  assert.match(main.textContent, /06:45 · 18:15/);
   assert(schedule.window.document.querySelector('a[href="/docs/data-updates/"]'));
   schedule.window.LeandataI18n.destroy();
   schedule.window.close();

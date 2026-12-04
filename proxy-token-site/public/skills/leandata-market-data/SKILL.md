@@ -7,6 +7,12 @@ description: Query the public Leandata market-data API, follow pagination, and d
 
 Use the documented public API contract. Explain documented access, delivery and data-timestamp semantics. Do not infer private hosts, routing, storage or implementation details.
 
+## Current changes (2026-12-04)
+
+- Options history is scheduled for removal after **2026-12-31** (New York time): `/v1/history/options/bars` (and `/v1/options/bars`), `/v1/history/options/eod`, `/v1/history/options/trades`, `/v1/options/open_interest`, `/v3/option/history/*` and `/v3/option/at_time/quote`. Contracts, current snapshots, latest OI and the realtime options WebSocket stay. Tell users to download needed history before the deadline; do not build new long-lived integrations on these routes.
+- Upcoming and historical company events use `/v1/events/corporate/{calendar,history,coverage}` (Premium). `/v1/events/eodhd/*` is frozen at its last capture (2026-10-27).
+- The stocks WebSocket (`/stream`) accepts live minute-bar subscriptions: `{"action":"subscribe","bars":["SPY"]}`. One connection accepts at most 500 subjects.
+
 ## Plan access
 
 - Free historical REST requests to `/v2/stocks/bars`, `/v1/history/bars`, `/v1/indices/history`, and `/v1/options/eod` require explicit `start` and `end` bounds within the most recent 31 calendar days.
@@ -68,7 +74,7 @@ curl "https://api.leandata.uk/v1/indices/daily?symbol=VIX&start=2026-09-15&end=2
 - For OI use `/v3/option/snapshot/open_interest` with exact symbol/expiration/strike/right, or `/v1/options/open_interest` for bounded history. Discover current contracts before asking for current snapshots.
 - `/v1/options/snapshots/open_interest` is not an implemented OI interface. Do not accept a general snapshot as OI data.
 - OI source timestamps identify the report time (normally around 06:30 New York time), representing the previous trading session's close. Preserve report time, effective trading date and retrieval time separately. Check freshness; missing records are not zero.
-- Future earnings dates use EODHD event routes; financial statement data uses Morningstar. The compatibility `/stable/earnings-calendar` and `/stable/dividends-calendar` endpoints remain unavailable (501); use the documented EODHD routes.
+- Future earnings dates use `/v1/events/corporate/calendar`; financial statement data uses Morningstar. The compatibility `/stable/earnings-calendar` and `/stable/dividends-calendar` endpoints remain unavailable (501); use the corporate events routes.
 - Premium covers documented available endpoints, not every upstream interface; CN remains a separate plan.
 
 ## FMP snapshots
@@ -76,22 +82,24 @@ curl "https://api.leandata.uk/v1/indices/daily?symbol=VIX&start=2026-09-15&end=2
 FMP `/stable/*` endpoints serve a fixed snapshot and do not update automatically.
 New company reports, restatements, quotes, ratings and analyst estimates are not
 automatically added. Use Morningstar for updated financial statement data and
-EODHD for upcoming earnings dates. The expected daily 06:00 Pacific update
-schedule does not apply to FMP snapshots.
+corporate events for upcoming earnings dates. Their daily update schedules do
+not apply to FMP snapshots.
 
 ## Daily financial updates
 
-EODHD future earnings dates and Morningstar financial statement data are both
-expected to start updating daily at **06:00 Pacific time**
+Morningstar financial statement data is expected to start updating daily at
+**06:00 Pacific time**
 (`America/Los_Angeles`, following PST/PDT daylight-saving changes). This is the
 expected collection/update start, not a guaranteed completion time. Read each
-route's matching coverage for the latest published snapshot. EODHD provides
+route's matching coverage for the latest published snapshot. Corporate events
+(`/v1/events/corporate/*`) load at 06:45 and 18:15 New York time and provide
 upcoming report dates; Morningstar provides financial statement and fundamental
 values. Frozen legacy Morningstar routes keep their documented archive boundary.
 
-## EODHD events
+## EODHD events (frozen legacy)
 
-Premium exposes GET/POST `/v1/events/eodhd/coverage` and
+These routes no longer update after their last capture on 2026-10-27; prefer
+`/v1/events/corporate/*`. Premium exposes GET/POST `/v1/events/eodhd/coverage` and
 `/v1/events/eodhd/history` for `dataset=earnings` (default), `dividends` or
 `splits`. Use the existing LeanData token; no upstream key is needed. Read
 `https://leandata.uk/docs/financial/eodhd/` for the complete contract.

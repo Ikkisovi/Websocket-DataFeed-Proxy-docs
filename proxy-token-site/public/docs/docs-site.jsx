@@ -824,6 +824,18 @@ function Bilingual({ en, zh }) {
   return <>{lang === "zh" ? zh : en}</>;
 }
 
+const OPTIONS_HISTORY_SUNSET_ROUTES = ["/v1/history/options/bars", "/v1/options/bars", "/v1/history/options/eod", "/v1/history/options/trades", "/v1/options/open_interest", "/v3/option/history/*", "/v3/option/at_time/quote"];
+function OptionsHistorySunset({ isZh, style }) {
+  return <div className="callout" data-options-history-sunset="2026-12-31" style={{ marginBottom: 18, ...style }}>
+    <strong>{isZh ? "计划下线：期权历史接口将在 2026-12-31（美东时间）后停止服务。" : "Planned removal: options history endpoints stop after 2026-12-31 (New York time)."}</strong>{" "}
+    {isZh ? "受影响接口：" : "Affected routes: "}
+    {OPTIONS_HISTORY_SUNSET_ROUTES.map((route, i) => <React.Fragment key={route}>{i ? ", " : ""}<code>{route}</code></React.Fragment>)}
+    {isZh
+      ? "。合约目录、当前快照、最新 OI 和期权实时 WebSocket 不受影响。需要期权历史数据的用户请在截止日前自行下载并保存。"
+      : ". Contract lists, current snapshots, latest OI and the realtime options WebSocket are not affected. If you need options history, download and keep it before the deadline."}
+  </div>;
+}
+
 function DocDesc({ en, zh, style }) {
   const lang = useCurrentLanguage();
   const isZh = lang === "zh";
@@ -1602,7 +1614,7 @@ function BulkOrderBody() {
 function FinancialSourceSelector({ active }) {
   const sources = [
     { id: "morningstar", title: "Morningstar", zh: "日度公司基本面", meta: "Daily fundamentals · Revenue · Cash flow · Valuation", href: DOC_PATHS.financialMorningstar, logo: PROVIDER_LOGOS.morningstar, alt: "Morningstar logo", recommended: true },
-    { id: "eodhd", title: "EODHD", zh: "财报、分红与拆股事件", meta: "Earnings · Dividends · Splits", href: DOC_PATHS.financialEodhd },
+    { id: "eodhd", title: "Corporate events", zh: "财报、分红、拆股、并购与暂停交易事件", meta: "Earnings · Dividends · Splits · M&A · Halts", href: DOC_PATHS.financialEodhd },
     { id: "regular", title: "Regular / FMP", zh: "标准财务数据", meta: "50+ endpoints · statements · ratios · profiles", href: DOC_PATHS.financialRegular, logo: PROVIDER_LOGOS.fmp, alt: "FMP Data logo" },
   ];
   return (
@@ -1618,7 +1630,7 @@ function FinancialSourceSelector({ active }) {
           const selected = active === source.id;
           return (
             <a key={source.id} href={source.href} aria-current={selected ? "page" : undefined} className="provider-source-card" style={{ color: "var(--ink-strong)", textDecoration: "none" }}>
-              {source.logo ? <img className="provider-source-logo" src={source.logo} alt={source.alt} loading="lazy" /> : <span className="provider-source-logo" aria-hidden="true" style={{ display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700 }}>EODHD</span>}
+              {source.logo ? <img className="provider-source-logo" src={source.logo} alt={source.alt} loading="lazy" /> : <span className="provider-source-logo" aria-hidden="true" style={{ display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700 }}>EVT</span>}
               <div>
                 <strong style={{ display: "block", fontSize: 17, marginBottom: 3 }}>{source.title}{source.recommended ? <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, color: "var(--accent-ink)", background: "var(--accent-soft)", border: "1px solid var(--accent-rule)", borderRadius: 20, padding: "1px 9px", marginLeft: 8, verticalAlign: "middle" }}>推荐 RECOMMENDED</span> : null}</strong>
                 <div style={{ fontSize: 13, color: "var(--ink-muted)", marginBottom: 5 }}>{source.zh}</div>
@@ -1682,9 +1694,9 @@ function FmpDataOverview({ articleId } = {}) {
         <br/><br/>
         FMP endpoints read a fixed saved snapshot. New reports, restatements and market prices are not added automatically. Quotes, ratings and analyst estimates are snapshot values, not current values.
       </p>
-      <p>需要更新的财报数据，请使用 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>EODHD</a>。两者预计每天美西早上 06:00 起更新。<br/>For updated financial statement data use Morningstar; for upcoming earnings dates use EODHD. Both are expected to refresh daily from 06:00 Pacific time.</p>
+      <p>需要更新的财报数据，请使用 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>（/v1/events/corporate/calendar）。<br/>For updated financial statement data use Morningstar; for upcoming earnings dates use <a href={DOC_PATHS.financialEodhd}>corporate events</a> (/v1/events/corporate/calendar).</p>
       <h3 id="fmp-future-data-families" className="display-title" style={{ fontSize: 26, margin: "0 0 8px" }}>选择其他数据源 / Other data sources</h3>
-      <DocDesc zh="FMP 保留快照查询。持续更新的财报与事件数据分别由 Morningstar 和 EODHD 提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. Morningstar and EODHD provide the separately updated financial statement and event data." />
+      <DocDesc zh="FMP 保留快照查询。持续更新的财报与事件数据分别由 Morningstar 和公司事件接口提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. Morningstar and the corporate events feed provide the separately updated financial statement and event data." />
     </DocContent>
   );
 }
@@ -1999,14 +2011,14 @@ Content-Type: application/json
       </p>
 
       <h2 id="fmp-calendar-support" className="display-title" style={{ fontSize: 28 }}>财报日历与财报数据 / Earnings calendar & financials</h2>
-      <DocDesc zh="未来的财报发布日期使用 EODHD；营收、净利润、现金流等财报数据使用 Morningstar。两者都预计每天美西早上 06:00 起更新。" en="Use EODHD for upcoming earnings dates and Morningstar for revenue, net income, cash flow and other financial statement data. Both are expected to refresh daily from 06:00 Pacific time." />
+      <DocDesc zh="未来的财报发布日期使用公司事件接口；营收、净利润、现金流等财报数据使用 Morningstar。" en="Use the corporate events feed for upcoming earnings dates and Morningstar for revenue, net income, cash flow and other financial statement data." />
       <DailyFinancialRefresh />
       <BilingualDataTable columns={[["Need", "需求"], ["Endpoint", "使用接口"]]} rows={[
-        [["Upcoming earnings dates", "未来财报日期"], <a href={DOC_PATHS.financialEodhd}>EODHD · /v1/events/eodhd/history?dataset=earnings</a>],
-        [["Dividends and ex-dividend dates", "分红与除息日"], <a href={DOC_PATHS.financialEodhd}>EODHD · dataset=dividends</a>],
+        [["Upcoming earnings dates", "未来财报日期"], <a href={DOC_PATHS.financialEodhd}>/v1/events/corporate/calendar?types=earnings_scheduled</a>],
+        [["Dividends and ex-dividend dates", "分红与除息日"], <a href={DOC_PATHS.financialEodhd}>/v1/events/corporate/calendar?types=dividend</a>],
         [["Financial statement data", "财报基本面数据"], <a href={DOC_PATHS.financialMorningstar}>Morningstar · /v1/fundamentals/morningstar/v3/history</a>],
       ]} />
-      <p>{isZh ? "旧的 /stable/earnings-calendar 和 /stable/dividends-calendar 接口仍返回 501，请使用上述 EODHD 接口。" : "The older /stable/earnings-calendar and /stable/dividends-calendar routes still return 501. Use the EODHD endpoints above."}</p>
+      <p>{isZh ? "旧的 /stable/earnings-calendar 和 /stable/dividends-calendar 接口仍返回 501，请使用上述公司事件接口。" : "The older /stable/earnings-calendar and /stable/dividends-calendar routes still return 501. Use the corporate events endpoints above."}</p>
 
       <h3 id="fmp-request-contract" className="display-title" style={{ fontSize: 28, margin: "0 0 10px" }}>参数说明 / Parameters</h3>
       <div style={{ overflowX: "auto", marginBottom: 22 }}>
@@ -2039,7 +2051,7 @@ Content-Type: application/json
       </ul>
 
       <h3 className="display-title" style={{ fontSize: 28, margin: "0 0 10px" }}>需要更新的数据 / Updated data</h3>
-      <p>财报基本面数据使用 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>，未来财报节点使用 <a href={DOC_PATHS.financialEodhd}>EODHD</a>。每日美西早上 06:00 的预计更新安排不适用于 FMP 快照。<br/>Use Morningstar for updated financial statement data and EODHD for upcoming earnings dates. The expected daily 06:00 Pacific refresh does not apply to FMP snapshots.</p>
+      <p>财报基本面数据使用 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>，未来财报节点使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>。Morningstar 与公司事件的每日更新安排不适用于 FMP 快照。<br/>Use Morningstar for updated financial statement data and corporate events for upcoming earnings dates. Their daily refresh schedules do not apply to FMP snapshots.</p>
 
       <div style={{ ...panel, borderColor: "var(--accent-rule)", background: "var(--accent-soft)", marginBottom: 8 }}>
         <strong style={{ color: "var(--accent-ink)" }}>使用提示 / Usage Tip</strong>
@@ -3119,7 +3131,7 @@ ws.onopen = () => {
 ws.onmessage = (event) => {
   const msg = JSON.parse(event.data);
   if (Array.isArray(msg) && msg[0]?.T === "success") {
-    // Subscribe to stock and option live bars
+    // Subscribe to live stock minute bars
     ws.send(JSON.stringify({
       action: "subscribe",
       bars: ["SPY", "AAPL"]
@@ -3890,6 +3902,7 @@ for row in resp.json()["rows"]:
         zh="按业务用途选择已上线接口。合约目录、当前快照、历史查询与 OI 的参数和时间语义不同，不应互相替代："
         en="Choose an available endpoint for your task. Contract discovery, current snapshots, historical records and daily OI use different parameters and clocks; do not substitute one response type for another:"
       />
+      <OptionsHistorySunset isZh={isZh} />
       <table className="tbl card" style={{ overflow: "hidden", marginBottom: 20 }}>
         <thead><tr><th>Surface</th><th>Route</th><th>Use / 用途</th></tr></thead>
         <tbody>
@@ -3998,6 +4011,7 @@ curl -H "Authorization: Bearer <TOKEN>" \\
       </pre>
 
       <div className="eyebrow" style={{ marginBottom: 6, marginTop: 32, fontSize: 11, color: "var(--ink-soft)" }}>Options Data · History</div>
+      <OptionsHistorySunset isZh={isZh} />
       <h2 id="post-v1-history-options-bars" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>POST /v1/history/options/bars</h2>
       <DocDesc
         zh="按 OCC 合约代码查询期权历史 OHLCV K 线数据。接口统一返回标准 1 分钟（1Min）分辨率，多周期聚合请在客户端进行重采样（如 pandas.resample）。"
@@ -4410,6 +4424,7 @@ for sym, snap in data["snapshots"].items():
         <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>期权原生参数查询接口：支持直接使用标的代码、到期日（YYMMDD）、行权价与权利类型（C/P）组合查询，无需拼接 OCC 字符串。支持 GET 与 POST。</span>
       </p>
       <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/...`} />
+      <OptionsHistorySunset isZh={isZh} />
       <table className="tbl card" style={{ overflow: "hidden", marginBottom: 20 }}>
         <thead><tr><th>Endpoint</th><th>Required access</th><th>Notes</th></tr></thead>
         <tbody>
@@ -4424,11 +4439,11 @@ for sym, snap in data["snapshots"].items():
             ["/v3/option/snapshot/ohlc",         "Options snapshots", "Latest OHLC snapshot"],
             ["/v3/option/snapshot/quote",        "Options snapshots", "Latest NBBO quote snapshot"],
             ["/v3/option/snapshot/open_interest","Options snapshots", "Latest open-interest snapshot"],
-            ["/v3/option/history/eod",           "Options history",   "Daily EOD summary"],
-            ["/v3/option/history/ohlc",          "Options history",   "Historical OHLC bars"],
-            ["/v3/option/history/quote",         "Options history",   "Historical quotes"],
-            ["/v3/option/history/open_interest", "Options history",   "Historical open interest"],
-            ["/v3/option/at_time/quote",         "Options history",   "Quote at a timestamp"],
+            ["/v3/option/history/eod",           "Options history · removed after 2026-12-31",   "Daily EOD summary"],
+            ["/v3/option/history/ohlc",          "Options history · removed after 2026-12-31",   "Historical OHLC bars"],
+            ["/v3/option/history/quote",         "Options history · removed after 2026-12-31",   "Historical quotes"],
+            ["/v3/option/history/open_interest", "Options history · removed after 2026-12-31",   "Historical open interest"],
+            ["/v3/option/at_time/quote",         "Options history · removed after 2026-12-31",   "Quote at a timestamp"],
           ].map(([endpoint, access, notes], i) => (
             <tr key={i}>
               <td style={{ fontFamily: "var(--f-mono)", fontSize: 11 }}>{endpoint}</td>
@@ -4854,7 +4869,7 @@ await ws.send(json.dumps({
       </pre>
 
       <h2 id="bar" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>Bar</h2>
-      <p>Reference payload only. This gateway does not support bars subscriptions; request minute bars through REST history.</p>
+      <p>Live minute bars for US stocks. On the stocks channel (<code>/stream</code>), subscribe with <code>{"{"}"action":"subscribe","bars":["SPY","AAPL"]{"}"}</code>; the acknowledgement lists <code>market.alpaca.stock.bars.&lt;SYMBOL&gt;</code> subjects. One connection accepts at most 500 subjects; shard larger universes across connections. Each bar arrives after its minute closes.<br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>美股实时分钟 K 线：在股票频道（/stream）用 bars 字段订阅，确认消息会列出 market.alpaca.stock.bars.&lt;代码&gt;。单个连接最多 500 个订阅对象，更大的股票池请拆分到多个连接。每根 bar 在该分钟结束后推送。</span></p>
       <pre className="code" style={{ marginBottom: 48 }}>
 {`{
   "T":  "b",                         // message type: bar (minute)

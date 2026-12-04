@@ -3,8 +3,8 @@ import { DocContent } from "./doc-components.jsx";
 import { DOC_PATHS, docArticlePath } from "./doc-navigation.mjs";
 
 const EXAMPLE_VERSION = "ca3a6c3e75980b9a66f9d71e250b37258e6713b1839e47dbdfde3163bdbc3bdd";
-const PREMIUM_EN = "Included with your active Premium account: Morningstar fundamentals, EODHD company events and universe member lists. Use your existing token. No extra purchase or new token is needed.";
-const PREMIUM_ZH = "有效 Premium 账户已包含 Morningstar 基本面、EODHD 公司事件和 universe 股票名单。沿用现有 token 即可，无需额外购买或新建 token。";
+const PREMIUM_EN = "Included with your active Premium account: Morningstar fundamentals, corporate events and universe member lists. Use your existing token. No extra purchase or new token is needed.";
+const PREMIUM_ZH = "有效 Premium 账户已包含 Morningstar 基本面、公司事件和 universe 股票名单。沿用现有 token 即可，无需额外购买或新建 token。";
 function Premium({ isZh }) { return <p className="callout">{isZh ? PREMIUM_ZH : PREMIUM_EN}</p>; }
 function DailyUpdate({ isZh }) {
   return <div className="callout" data-update-schedule="true">
@@ -78,7 +78,7 @@ GET https://api.leandata.uk/v1/events/eodhd/universe/current`}</pre>
       ["503", "No usable list is available, current is too old, or the service is temporarily unavailable. Retry later or read a version you already saved. Do not treat this as an empty list.", "暂时没有可用名单、current 已过期，或服务暂时不可用。稍后重试，或读取已保存版本；不要把错误当成空名单。"],
     ]} />
     <p>{t("current requires its recorded time and all list/component end times to be within the last 96 hours, including weekends, and not in the future. Financial and event dates should be checked through each source's coverage endpoint.", "current 的记录时间以及名单和各组成部分的结束时间都须在最近 96 小时内（含周末），且不能是未来时间。基本面和事件数据的可用日期，请分别查看各自的 coverage 接口。")}</p>
-    <p><a href={DOC_PATHS.financialMorningstar}>Morningstar</a>{" · "}<a href={DOC_PATHS.financialEodhd}>EODHD</a></p>
+    <p><a href={DOC_PATHS.financialMorningstar}>Morningstar</a>{" · "}<a href={DOC_PATHS.financialEodhd}>{t("Corporate events", "公司事件")}</a></p>
   </DocContent>;
 }
 
@@ -116,45 +116,70 @@ export function MorningstarCustomerBody({ articleId, isZh }) {
     <DailyUpdate isZh={isZh} />
     <pre className="code">{`curl "https://api.leandata.uk/v1/fundamentals/morningstar/daily/coverage" \\
   ${auth}`}</pre>
-    <p>{t("Use this response to find available dates and stocks before requesting history. Morningstar has its own date range; do not copy the latest date from EODHD or a universe member list.", "先用这个接口查看可用日期和股票，再查询历史。Morningstar 有自己的日期范围，不能直接套用 EODHD 或 universe 名单的最新日期。")}</p>
+    <p>{t("Use this response to find available dates and stocks before requesting history. Morningstar has its own date range; do not copy the latest date from corporate events or a universe member list.", "先用这个接口查看可用日期和股票，再查询历史。Morningstar 有自己的日期范围，不能直接套用公司事件或 universe 名单的最新日期。")}</p>
     <p>{t("An empty result means no rows matched your selection. Check the dates and stock ID. Leave missing dates and null values as missing. For 401 or 403, check your existing token and Premium validity; for a temporary service error, retry later.", "结果为空表示所选范围没有匹配记录，请检查日期和股票 ID。缺失日期和 null 值应保持缺失。遇到 401 或 403，检查现有 token 和 Premium 有效期；服务暂时出错时稍后重试。")}</p>
   </DocContent>;
+}
+
+function EventsUpdate({ isZh }) {
+  return <div className="callout" data-update-schedule="true">
+    <strong>{isZh ? "更新时间：每天纽约时间 06:45 和 18:15 两轮装载。交易暂停（halt）约每 3 分钟抓取一次，并在下一轮装载时进入接口。" : "Updates: the feed is loaded twice daily at 06:45 and 18:15 New York time. Trading halts are polled about every 3 minutes and appear at the next load."}</strong>{" "}
+    {isZh ? "以 coverage 接口返回的各来源 latest_capture_at 为准；休市或来源延迟时日期可能不变。" : "Use each source's latest_capture_at from the coverage endpoint as the actual freshness. Dates may stay unchanged on holidays or when a source is delayed."}
+  </div>;
 }
 
 export function EodhdCustomerBody({ articleId, isZh }) {
   const t = (en, zh) => isZh ? zh : en;
   return <DocContent articleId={articleId} data-no-i18n="true" style={{ maxWidth: 860 }}>
-    <h2 id="eodhd-overview" className="display-title">{t("Earnings, dividends and splits", "财报、分红与拆股")}</h2>
+    <h2 id="eodhd-overview" className="display-title">{t("Corporate events", "公司事件")}</h2>
     <Premium isZh={isZh} />
-    <DailyUpdate isZh={isZh} />
-    <p>{t("Query recorded upcoming earnings, dividend and split events. For revenue, profit and other financial statement values, use Morningstar instead.", "查询已收录的近期财报、分红和拆股事件。营收、利润等财报数值请使用 Morningstar。")}</p>
-    <p>{t("Event coverage is independent of the example universe. Results can include stocks outside its member list; filter by the stocks you need. This feed is not a complete calendar of every announced future event, and dates can change.", "事件数据的覆盖范围独立于示例 universe，结果可能包含其名单外的股票，请按关心的股票筛选。这不是所有已公告未来事件的完整日历，事件日期也可能调整。")}</p>
-    <p><a href={DOC_PATHS.financialMorningstar}>Morningstar</a>{" · "}<a href={docArticlePath("financial-eodhd", "eodhd-history")}>{t("Find company events →", "查询公司事件 →")}</a>{" · "}<a href={DOC_PATHS.universes}>{t("Universe member lists", "Universe 股票名单")}</a></p>
+    <EventsUpdate isZh={isZh} />
+    <p>{t("One provider-neutral event feed: scheduled earnings, dividends, splits, spin-offs, scheduled and completed mergers, tender deadlines, delisting notices, SEC merger/tender filings and trading halts. Sources are the Nasdaq calendar, broker corporate-action and announcement feeds, SEC EDGAR daily filings, a mechanical news classifier and Nasdaq/NYSE halt feeds.", "统一的公司事件接口：财报日期、分红、拆股、分拆、并购预计完成与已完成、要约截止、退市通知、SEC 并购/要约文件以及交易暂停（halt）。来源包括 Nasdaq 日历、券商公司行动与公告数据、SEC EDGAR 每日文件、新闻规则分类器和 Nasdaq/NYSE 暂停交易数据。")}</p>
+    <p>{t("Every record keeps its own clocks: event_date is the action date (ex-date, report date, close date, filing date), first_seen_at is when we captured it and published_at is the source clock when one exists. Revisions are new versions, never overwrites, so as_of gives a point-in-time read.", "每条记录保留自己的时间：event_date 是事件日期（除息日、财报日、完成日、申报日），first_seen_at 是我们首次采集的时间，published_at 是来源自带的时间（如有）。修订以新版本追加，不覆盖旧记录，因此可以用 as_of 做时点（PIT）查询。")}</p>
+    <p className="callout">{t("Replaces the EODHD event routes. /v1/events/eodhd/* is frozen at its last capture (2026-10-27) and no longer updates; its history was imported into this feed as source eodhd_legacy.", "本接口取代 EODHD 事件接口。/v1/events/eodhd/* 停留在最后一次采集（2026-10-27），不再更新；其历史已作为 eodhd_legacy 来源导入本接口。")}</p>
+    <p><a href={docArticlePath("financial-eodhd", "eodhd-history")}>{t("Find company events →", "查询公司事件 →")}</a>{" · "}<a href={docArticlePath("financial-eodhd", "eodhd-coverage")}>{t("Sources and coverage →", "来源与覆盖 →")}</a>{" · "}<a href={DOC_PATHS.financialMorningstar}>Morningstar</a></p>
 
     <h2 id="eodhd-history" className="display-title">{t("Find company events", "查询公司事件")}</h2>
     {articleId && <Premium isZh={isZh} />}
-    <p>{t("First check coverage for a date. Then call GET /v1/events/eodhd/history. start and end select the dates of the saved calendar updates, not the event dates. Replace the example date with an available date.", "先通过 coverage 找到可用日期，再调用 GET /v1/events/eodhd/history。start、end 筛选的是所保存日历的更新日期，不是事件日期。请将示例日期换成可用日期。")}</p>
-    <pre className="code">{`curl --get "https://api.leandata.uk/v1/events/eodhd/history" \\
+    <p>{t("Upcoming events: GET /v1/events/corporate/calendar. start defaults to today and end to 30 days ahead.", "未来事件：GET /v1/events/corporate/calendar，start 默认今天，end 默认 30 天后。")}</p>
+    <pre className="code">{`curl --get "https://api.leandata.uk/v1/events/corporate/calendar" \\
   ${auth} \\
-  --data-urlencode "dataset=earnings" \\
-  --data-urlencode "symbols=AAPL,MSFT" \\
-  --data-urlencode "start=2026-10-14" \\
-  --data-urlencode "end=2026-10-14"`}</pre>
-    <p>{t("dataset can be earnings (default), dividends or splits. symbols accepts up to 100 comma-separated tickers. Without symbols, request at most seven days. limit is at most 500. When truncated is true, pass the returned snapshot and next_offset as offset for the next page, keeping other parameters unchanged.", "dataset 可选 earnings（默认）、dividends 或 splits。symbols 用逗号分隔，最多 100 只；不指定股票时，最多查七天。limit 最大为 500。truncated 为 true 时，下一页传回 snapshot 和 next_offset（作为 offset），其余参数不变。")}</p>
+  --data-urlencode "types=earnings_scheduled,dividend,split" \\
+  --data-urlencode "symbols=ORCL,MSFT"`}</pre>
+    <p>{t("History and point-in-time reads: GET /v1/events/corporate/history. start and end filter event_date. as_of (ISO timestamp with timezone) returns only versions known at that time.", "历史与时点查询：GET /v1/events/corporate/history。start、end 筛选 event_date；as_of（带时区的 ISO 时间）只返回当时已知的版本。")}</p>
+    <pre className="code">{`curl --get "https://api.leandata.uk/v1/events/corporate/history" \\
+  ${auth} \\
+  --data-urlencode "symbols=MSFT" \\
+  --data-urlencode "start=2026-11-01" \\
+  --data-urlencode "end=2026-12-31" \\
+  --data-urlencode "as_of=2026-11-15T00:00:00Z"`}</pre>
+    <pre className="code">{`{
+  "schema": "corporate_events_calendar_v1",
+  "count": 1, "truncated": false, "next_offset": null,
+  "events": [{
+    "symbol": "ORCL", "cik": null,
+    "event_type": "earnings_scheduled", "event_date": "2026-12-09", "event_time": null,
+    "source": "nasdaq_calendar", "track": "vendor",
+    "first_seen_at": "2026-11-20T11:45:16.349532+00:00", "published_at": null,
+    "payload_versions": 9, "payload": { "...": "source fields" }
+  }]
+}`}</pre>
+    <p>{t("Parameters (GET query or POST JSON): symbols (comma-separated), types (event types from coverage), track (auto, vendor; default both), start, end, as_of (history only), limit and offset. When truncated is true, repeat the request with offset=next_offset.", "参数（GET 查询串或 POST JSON）：symbols（逗号分隔）、types（事件类型，见 coverage）、track（auto、vendor，默认两者）、start、end、as_of（仅 history）、limit 和 offset。truncated 为 true 时，用 offset=next_offset 继续请求下一页。")}</p>
     <Fields isZh={isZh} rows={[
-      ["data[].payload.ticker / snapshot_date", "The stock and the date of the saved calendar update.", "股票代码及所保存日历的更新日期。"],
-      ["report_date", "For earnings: expected earnings date. For dividends: the shareholder record date, not an earnings date.", "earnings 中表示预计财报日；dividends 中表示股权登记日，不是财报日。"],
-      ["report_time / estimate", "Expected earnings release time and EPS estimate, when supplied.", "预计财报发布时间及每股收益预期，可能缺失。"],
-      ["dividend / dividend_date / payment_date", "Dividend amount and the source's dividend-event/payment dates, when supplied. Check company announcements for ex-dividend rules.", "分红金额及来源提供的股息事件日、支付日，可能缺失；除息规则请以公司公告为准。"],
+      ["events[].event_type", "earnings_scheduled, dividend, split, spinoff, merger_scheduled_close, merger_completed, tender_deadline, delisting_notice, delisting_scheduled, index_deletion, merger_proxy_filing, tender_offer_filing, pending_definitive, trading_halt.", "earnings_scheduled、dividend、split、spinoff、merger_scheduled_close、merger_completed、tender_deadline、delisting_notice、delisting_scheduled、index_deletion、merger_proxy_filing、tender_offer_filing、pending_definitive、trading_halt。"],
+      ["symbol / cik", "Ticker and SEC CIK when known. Delisted issuers may only carry cik.", "股票代码与 SEC CIK（如有）。已退市公司可能只有 cik。"],
+      ["event_date / event_time", "Action date; event_time is BEFORE_MARKET / AFTER_MARKET for earnings or an exact timestamp for halts, when supplied.", "事件日期；event_time 对财报为 BEFORE_MARKET / AFTER_MARKET，对 halt 为精确时间，可能缺失。"],
+      ["first_seen_at / published_at", "Our capture time and the source clock. Backfilled rows use the source's public clock and carry payload.reconstructed.", "我们的采集时间与来源时间。回填记录使用来源公开时间，并带 payload.reconstructed 标记。"],
+      ["source / track / payload", "Producer, vendor or auto (classifier) track, and the original source fields.", "数据来源、vendor 或 auto（分类器）轨道，以及来源原始字段。"],
+      ["payload_versions", "How many versions of this event we have seen; dates can move between captures.", "该事件已观测到的版本数；不同采集之间日期可能变动。"],
     ]} />
-    <p>{t("Read all pages, then select upcoming events by their event date. Keep the response and its update date: an older event record may have been revised. Missing values and empty results do not mean zero dividends or no announced events.", "读完分页后，再按事件日期选择未来事件。保存响应和更新日期，较早记录可能已经修订。字段缺失或结果为空，不表示分红为零，也不表示公司没有已公告事件。")}</p>
+    <p>{t("Missing events are unknown, not an all-clear: an empty result does not mean no dividend, deal or halt. Check company announcements when a date matters.", "未收录不代表没有事件：结果为空不表示没有分红、并购或暂停交易。重要日期请核对公司公告。")}</p>
 
-    <h2 id="eodhd-coverage" className="display-title">{t("Available dates and coverage", "可用日期与覆盖范围")}</h2>
-    <DailyUpdate isZh={isZh} />
-    <pre className="code">{`curl --get "https://api.leandata.uk/v1/events/eodhd/coverage" \\
-  ${auth} \\
-  --data-urlencode "dataset=earnings"`}</pre>
-    <p>{t("daily_coverage.latest_capture_date is the latest saved update date, including an update with no events. latest_nonempty_date is the latest date with records. Use these dates when requesting history.", "daily_coverage.latest_capture_date 是最近保存日历的日期，也包含没有事件的日期；latest_nonempty_date 是最近有记录的日期。查询历史时使用这些日期。")}</p>
-    <p>{t("Earnings and dividend updates focus on events roughly seven days ahead. A stock missing from a result may still have an announced event. Check the latest saved update and company announcements when a date matters. For 401 or 403, check your existing token and Premium validity; for a temporary service error, retry later.", "财报与分红更新主要面向未来约七天的事件。某只股票未出现在结果中，仍可能有已公告事件。重要日期请查看最近更新并核对公司公告。遇到 401 或 403，检查现有 token 和 Premium 有效期；服务暂时出错时稍后重试。")}</p>
+    <h2 id="eodhd-coverage" className="display-title">{t("Sources and coverage", "来源与覆盖范围")}</h2>
+    <EventsUpdate isZh={isZh} />
+    <pre className="code">{`curl --get "https://api.leandata.uk/v1/events/corporate/coverage" \\
+  ${auth}`}</pre>
+    <p>{t("sources lists every producer with captures, records, latest_capture_at and latest_complete_capture_at. *_archive sources are the historical backfill (corporate actions, SEC EDGAR, news classifier, NYSE halt history); eodhd_legacy is marked retired_qc with stale_since 2026-10-27. event_types and tracks list the accepted filter values.", "sources 列出每个来源的采集次数、记录数、latest_capture_at 和 latest_complete_capture_at。*_archive 为历史回填（公司行动、SEC EDGAR、新闻分类器、NYSE 暂停交易历史）；eodhd_legacy 标记为 retired_qc，stale_since 2026-10-27。event_types 与 tracks 给出可用的筛选值。")}</p>
+    <p>{t("Legacy /v1/events/eodhd/history and /v1/events/eodhd/coverage still answer with their frozen data, but new integrations should use /v1/events/corporate/*. For 401 or 403, check your existing token and Premium validity; for a temporary service error, retry later.", "旧的 /v1/events/eodhd/history 与 /v1/events/eodhd/coverage 仍可返回冻结数据，但新接入请使用 /v1/events/corporate/*。遇到 401 或 403，检查现有 token 和 Premium 有效期；服务暂时出错时稍后重试。")}</p>
   </DocContent>;
 }

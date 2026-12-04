@@ -28,7 +28,7 @@ for (const schedule of Object.values(contract.refresh_schedules)) {
 const cases = [
   ["/docs/financial/morningstar/morningstar-history/", [/daily\/history/, /snapshot/, /Premium/, /symbols=AAPL/]],
   ["/docs/financial/morningstar/morningstar-coverage/", [/daily\/coverage/, /available dates/i]],
-  ["/docs/financial/eodhd/eodhd-overview/", [/Premium/, /earnings/, /dividends/, /splits/, /06:00/]],
+  ["/docs/financial/eodhd/eodhd-overview/", [/Premium/, /earnings/, /dividends/, /splits/, /06:45/, /18:15/, /\/v1\/events\/eodhd\/\* is frozen/]],
   ["/docs/universes/universe-read/", [/universe_id/, /snapshot_id/, /Premium/, /96 hours/]],
   ["/docs/market/research-signals/brain-overview/", [/at no extra cost/, /2220/, /947/, /historical union/, /security_id/, /rank2days/, /rank3days/, /rank5days/, /rank10days/, /rank21days/]],
   ["/docs/market/research-signals/brain-universe-snapshot/", [/at no extra cost/, /date=latest/, /947/, /brain_snapshot_not_found/, /10000/, /403/, /publication-time/]],
@@ -39,16 +39,16 @@ const cases = [
   ["/docs/market/options/post-v1-options-contracts/", [/Alpaca/, /show_deliverables/, /page_token/, /stale/, /settlement delay, not data latency/, /historical contract master/]],
 
   ["/docs/realtime/websocket/", [/original JSON in binary WebSocket frames/, /MessagePack control acknowledgements only/, /json.loads/, /frame and byte budgets/]],
-  ["/docs/realtime/subscriptions/", [/replaces the full subscription set/, /Unsubscribe clears all subscriptions without an acknowledgement/, /bars subscriptions/]],
+  ["/docs/realtime/subscriptions/", [/replaces the full subscription set/, /Unsubscribe clears all subscriptions without an acknowledgement/, /market\.alpaca\.stock\.bars/, /500 subjects/]],
   ["/docs/market/overview/api-contract/", [/Live API contract/, /X-Leandata-Contract-SHA256/, /X-Leandata-Data-Tier/, /route_not_migrated/, /endpoint_unavailable/]],
   ["/docs/market/overview/response-delivery/", [/direct=1/, /archive-direct\.leandata\.uk/, /303/, /307/, /without Authorization/, /counts once/]],
   ["/docs/market/options/option-oi-latest/", [/06:30/, /previous trading session/, /retrieval time/, /missing records are not zero/i]],
   ["/docs/market/options/post-v1-options-snapshots-open-interest/", [/not an implemented OI interface/, /v3\/option\/snapshot\/open_interest/]],
   ["/docs/financial/regular/fmp-fundamentals-overview/", [/fixed snapshot/i, /do not update automatically/i]],
-  ["/docs/financial/regular/fmp-snapshot-boundary/", [/Fixed snapshot, no automatic updates/, /not current values/, /Morningstar/, /EODHD/]],
+  ["/docs/financial/regular/fmp-snapshot-boundary/", [/Fixed snapshot, no automatic updates/, /not current values/, /Morningstar/, /corporate events/i]],
   ["/docs/financial/regular/fmp-quote/", [/Fixed snapshot/, /No automatic updates/, /does not automatically receive/]],
   ["/docs/financial/statements/fmp-income-statement/", [/Fixed snapshot/, /No automatic updates/, /does not automatically receive/]],
-  ["/docs/financial/regular/fmp-calendar-support/", [/earnings-calendar/, /dividends-calendar/, /501/, /EODHD/, /Morningstar/, /06:00/]],
+  ["/docs/financial/regular/fmp-calendar-support/", [/earnings-calendar/, /dividends-calendar/, /501/, /events\/corporate\/calendar/, /Morningstar/, /06:00/]],
   ["/docs/market/overview/tiers-permissions/", [/GET \/api\/product-catalog/, /Permanent/, /independent.*expiry/i, /Trial is retired/, /31 days/, /nearest 2 upcoming expiries/]],
   ["/docs/market/overview/free-plan-usage/", [/31 calendar days/, /nearest 2 upcoming expiration/, /All six channels/, /boats/]],
   ["/docs/market/crypto-news/post-v1-history-news/", [/Premium only/]],
@@ -129,14 +129,14 @@ for (const [path, patterns] of cases) {
     const examples = [...main.querySelectorAll("pre.code")].map(node => node.textContent);
     const curl = examples.find(code => code.includes("curl "));
     assert(curl.includes("\\\n"), "Multiline curl must preserve shell continuations");
-    assert(curl.includes('"start=2026-10-14"'));
+    assert(curl.includes("/v1/events/corporate/"));
     assert.doesNotMatch(curl, /--location|start_date=/);
-    assert.equal(spawnSync("bash", ["-n"], { input: curl, encoding: "utf8" }).status, 0);
+    for (const code of examples.filter(code => code.includes("curl "))) {
+      assert.equal(spawnSync("bash", ["-n"], { input: code, encoding: "utf8" }).status, 0);
+    }
     const response = JSON.parse(examples.find(code => code.startsWith("{")));
-    assert.equal(response.data[0].payload.report_date, "2026-10-21");
-    assert.equal(response.data[0].payload.snapshot_date, "2026-10-14");
+    assert.equal(response.events[0].event_type, "earnings_scheduled");
     assert.equal(response.next_offset, null);
-    assert(main.querySelector("details"), "Advanced delivery details stay collapsed by default");
   }
   if (path.endsWith("/websocket/")) {
     assert.doesNotMatch(main.textContent, /msgpack.unpackb|200 messages|50–80%/);
@@ -169,7 +169,7 @@ for (const [path, patterns] of cases) {
     }
   }
   if (path.endsWith("/eodhd-history/")) {
-    const example = [...main.querySelectorAll("pre.code")].find(n => n.textContent.includes("symbols=PG,MSFT"));
+    const example = [...main.querySelectorAll("pre.code")].find(n => n.textContent.includes("symbols=ORCL,MSFT"));
     assert(example.textContent.includes("\\\n"), "Copied curl must preserve shell line continuations");
   }
   dom.window.LeandataI18n.destroy(); dom.window.close();

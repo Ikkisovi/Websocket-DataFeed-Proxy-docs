@@ -28,7 +28,7 @@ const pages = {
   "market/crypto-news": "Crypto & News API",
   "market/cn": "China Market Data API",
   "universes": "Universe Member Lists",
-  "financial/eodhd": "EODHD Company Events",
+  "financial/eodhd": "Corporate Events",
   "financial": "Financial Data Sources",
   "financial/regular": "Regular / FMP Financial API",
   "financial/morningstar": "Morningstar Fundamentals API",

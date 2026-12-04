@@ -46,9 +46,9 @@ const NAV_GROUPS = [
     match: ["fmp", "fmp-fundamentals", "morningstar", "eodhd", "universe"],
     mainTab: "fmp",
     items: [
-      { label: "选择数据源", en: "Choose source", desc: "Regular / FMP · Morningstar · EODHD", href: DOC_PATHS.financial },
+      { label: "选择数据源", en: "Choose source", desc: "Regular / FMP · Morningstar · Corporate events", href: DOC_PATHS.financial },
       { label: "Universe 股票名单", en: "Universe member lists", desc: "Members · Saved versions", href: DOC_PATHS.universes },
-      { label: "EODHD 公司事件", en: "EODHD company events", desc: "Earnings · Dividends · Splits", update: { zh: "每日美西 06:00 / 纽约 09:00 起更新", en: "Daily from 06:00 PT / 09:00 ET" }, href: DOC_PATHS.financialEodhd },
+      { label: "公司事件", en: "Corporate events", desc: "Earnings · Dividends · Splits · M&A · Halts", update: { zh: "每日纽约 06:45 / 18:15 两轮装载", en: "Loaded daily at 06:45 / 18:15 ET" }, href: DOC_PATHS.financialEodhd },
       { label: "Morningstar（推荐）", en: "Morningstar (recommended)", desc: "Daily wide fundamentals", update: { zh: "每日美西 06:00 / 纽约 09:00 起更新", en: "Daily from 06:00 PT / 09:00 ET" }, href: DOC_PATHS.financialMorningstar },
       { label: "Regular / FMP", en: "Regular / FMP", desc: "50+ standard endpoints", href: DOC_PATHS.financialRegular },
       { label: "财务三表", en: "Financial statements", desc: "Income · Balance · Cashflow", href: DOC_PATHS.financialStatements },
@@ -133,10 +133,10 @@ const SECTION_ZH_LABELS = {
   "Universe member lists": "Universe 股票名单",
   "What you can get": "能查到什么",
   "Get and save a member list": "查询与保存名单",
-  "EODHD events": "EODHD 公司事件",
-  "Event overview": "财报、分红与拆股",
+  "Corporate events": "公司事件",
+  "Event overview": "公司事件总览",
   "Find company events": "查询公司事件",
-  "Event dates and coverage": "可用日期与覆盖范围",
+  "Sources and coverage": "来源与覆盖范围",
   "Daily financial history": "查询日度基本面",
   "Available financial dates": "可用日期与缺失数据",
   "Market · US / World": "市场 · 美国 / 世界",
@@ -380,7 +380,7 @@ function slugify(text) {
 
 function docSectionId(tab, label) {
   return tab === "universe" ? ({"What you can get":"universe-overview","Get and save a member list":"universe-read"})[label] || slugify(label)
-    : tab === "eodhd" ? ({"Event overview":"eodhd-overview","Find company events":"eodhd-history","Event dates and coverage":"eodhd-coverage"})[label] || slugify(label)
+    : tab === "eodhd" ? ({"Event overview":"eodhd-overview","Find company events":"eodhd-history","Sources and coverage":"eodhd-coverage"})[label] || slugify(label)
     : ({"Daily financial history":"morningstar-history","Available financial dates":"morningstar-coverage"})[label] || (tab === "fmp-fundamentals"
     ? FMP_ID_MAP[label] || `fmp-${slugify(label)}`
     : ID_MAP[label] || slugify(label));
@@ -388,7 +388,7 @@ function docSectionId(tab, label) {
 
 function getDocSections(tab, page) {
   const sections = tab === "universe" ? [{title:"Universe member lists",items:["What you can get","Get and save a member list"]}]
-    : tab === "eodhd" ? [{title:"EODHD events",items:["Event overview","Find company events","Event dates and coverage"]}]
+    : tab === "eodhd" ? [{title:"Corporate events",items:["Event overview","Find company events","Sources and coverage"]}]
     : tab === "proxy" ? [
     { title: "Getting started", items: ["Overview", "Authentication", "Response delivery", "API contract", "Tiers & permissions", "Free plan usage"] },
     { title: "Token API", items: ["register", "check-status", "generate-token"] },
