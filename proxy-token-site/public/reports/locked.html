@@ -22,9 +22,10 @@
   const KEY = 'leandata.language';
   let lang = 'zh';
   try { lang = localStorage.getItem(KEY) || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'); } catch (e) {}
+  const PLAN = location.pathname.startsWith('/reports/wq-simulation') ? 'Standard' : 'Basic';
   const T = {
-    anonymous: { zh: ['请先登录', '研究报告面向 Basic 及以上套餐的账户。请用你的 LeanData 账户登录后再打开；如果还没有账户，可以先注册并选择套餐。'], en: ['Sign in to read', 'Research reports are for accounts on the Basic plan and above. Sign in with your LeanData account to continue, or register and choose a plan.'] },
-    insufficient: { zh: ['当前套餐不含研究报告', '研究报告包含在 Basic 及以上套餐中。你当前的套餐为免费或已到期，升级后即可阅读。'], en: ['Not included in your current plan', 'Research reports are included from the Basic plan up. Your account is on the free plan or has expired; upgrade to read them.'] },
+    anonymous: { zh: ['请先登录', `研究报告面向 ${PLAN} 及以上套餐的账户。请用你的 LeanData 账户登录后再打开；如果还没有账户，可以先注册并选择套餐。`], en: ['Sign in to read', `Research reports are for accounts on the ${PLAN} plan and above. Sign in with your LeanData account to continue, or register and choose a plan.`] },
+    insufficient: { zh: ['当前套餐不含研究报告', `研究报告包含在 ${PLAN} 及以上套餐中。你当前的套餐不在其中或已到期，升级后即可阅读。`], en: ['Not included in your current plan', `This page is included from the ${PLAN} plan up. Your plan does not include it or has expired; upgrade to read it.`] },
     ok: { zh: ['已解锁', '你的套餐可以阅读研究报告，正在返回。'], en: ['Unlocked', 'Your plan includes research reports. Returning to the page.'] },
     unknown: { zh: ['暂时无法确认权限', '请稍后刷新页面再试。'], en: ['Cannot confirm access right now', 'Please refresh and try again shortly.'] },
   };
@@ -46,7 +47,7 @@
   }
   document.getElementById('lang').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; try { localStorage.setItem(KEY, lang); } catch (e) {} paint(); };
   paint();
-  fetch('/api/research/access', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json()).then(d => {
+  fetch('/api/research/access?path=' + encodeURIComponent(location.pathname), { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json()).then(d => {
     state = T[d.state] ? d.state : 'unknown'; plan = d.plan || null; paint();
     if (state === 'ok') setTimeout(() => location.reload(), 600);
   }).catch(() => { state = 'unknown'; paint(); });

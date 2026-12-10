@@ -1,0 +1,31 @@
+/* WorldQuant Simulation: only what factor-stats.css lacks. Same editorial palette (ink green / brown / slate). */
+.wq-page { --s0: #263d2c; --s1: #b78b70; --s2: #2f5d8a; --s3: #1b7a43; --s4: #8a6d3b; --s5: #6d5a8a; --s6: #4f8a8b; --s7: #9aa89c; --test: #e9eee4; }
+.wq-page .tbl table { min-width: 1180px; }
+.wq-page .tbl th:first-child, .wq-page .tbl td:first-child { width: 34px; min-width: 0; text-align: center; padding-inline: 4px; }
+.wq-page .tbl th.alpha, .wq-page .tbl td.alpha { width: 27%; text-align: left; white-space: normal; overflow: hidden; }
+.wq-page .tbl td.alpha .id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wq-page td.ck input { accent-color: #486455; cursor: pointer; }
+.wq-page .ok { color: var(--pos); } .wq-page .bad { color: var(--neg); } .wq-page .pend { color: var(--muted); }
+.wq-page pre.code { font-family: var(--mono); font-size: 12px; line-height: 1.7; margin: 0; white-space: pre-wrap; word-break: break-all;
+  background: #fbfcf9; border: 1px solid #e0e6da; padding: 14px 16px; max-height: 380px; overflow: auto; color: #25372c; }
+.wq-page .codehead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.wq-page .codehead h3 { margin: 0; }
+.wq-page .txtbtn { border: 1px solid #d4dccd; background: transparent; border-radius: 2px; padding: 3px 10px; font-size: 12px; color: #486455; cursor: pointer; }
+.wq-page dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 18px; font-size: 13px; }
+.wq-page dl.kv dt { color: var(--muted); } .wq-page dl.kv dd { margin: 0; font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.wq-page table.mini { min-width: 0; }
+.wq-page table.mini th, .wq-page table.mini td { padding: 6px 8px; font-size: 12px; }
+.wq-page table.mini th { position: static; cursor: default; background: transparent; }
+.wq-page table.mini th:first-child, .wq-page table.mini td:first-child { min-width: 0; }
+.wq-page table.mini tr.test td { background: var(--test); }
+.wq-page .chart-full { margin-top: 16px; }
+.wq-page .cmpbar { position: sticky; bottom: 14px; display: flex; justify-content: flex-end; margin-top: 14px; pointer-events: none; }
+.wq-page .cmpbar .box { pointer-events: auto; display: flex; gap: 10px; align-items: center; background: #fbfcf9; border: 1px solid #d4dccd; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 2px 10px #25372c14; }
+.wq-page .cmpbar button { border: 1px solid #d4dccd; background: transparent; border-radius: 2px; padding: 4px 12px; cursor: pointer; font-size: 12.5px; }
+.wq-page .cmpbar button.primary { background: #486455; border-color: #486455; color: #fbfcf9; }
+.wq-page .cmpbar button[disabled] { opacity: .45; cursor: default; }
+.wq-page table.corr { min-width: 0; }
+.wq-page table.corr th, .wq-page table.corr td { text-align: center; padding: 6px 8px; font-family: var(--mono); font-size: 11.5px; position: static; cursor: default; background: transparent; }
+.wq-page table.corr th:first-child, .wq-page table.corr td:first-child { min-width: 0; text-align: left; }
+.wq-page .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.wq-page .private { margin-top: 18px; border-left: 3px solid #b78b70; background: #f8f0e7; color: #6b5030; padding: 8px 12px; font-size: 12.5px; }

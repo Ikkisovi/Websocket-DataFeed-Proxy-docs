@@ -82,30 +82,32 @@ const researchAccess = require('./commerce/research-access.cjs');
 const RESEARCH_PUBLIC_PATHS = new Set(['/reports', '/reports/', '/reports/index.html', '/reports/reports.css', '/reports/locked.html']);
 const RESEARCH_PRIVATE_DIR = process.env.RESEARCH_PRIVATE_DIR || path.join(__dirname, 'private-research');
 
-async function resolveResearchAccess(req) {
+async function resolveResearchAccess(req, pathname = '') {
+  const required = researchAccess.requiredPlan(pathname);
   await portalStore.flush();
   const resolved = await resolveAccountSession(req);
-  if (!resolved) return { state: 'anonymous', role: null };
+  if (!resolved) return { state: 'anonymous', role: null, required };
   const localUser = await findLocalAccount(resolved.session.user_id);
   const proxyUser = await findProxyAccount(resolved.session.user_id);
-  if (!localUser || !proxyUser || !proxyUser.token) return { state: 'anonymous', role: null };
+  if (!localUser || !proxyUser || !proxyUser.token) return { state: 'anonymous', role: null, required };
   const entitlement = subscriptionPolicy.project(proxyUser, localUser, await readPaymentOrders());
-  const verdict = researchAccess.evaluate(entitlement.principal.role);
-  return { state: verdict.allowed ? 'ok' : 'insufficient', role: verdict.role };
+  const verdict = researchAccess.evaluate(entitlement.principal.role, process.env, pathname);
+  return { state: verdict.allowed ? 'ok' : 'insufficient', role: verdict.role, required };
 }
 
-async function researchGate(req, res, next) {
+async function researchGate(req, res, next, pathname = '') {
   res.set('Cache-Control', 'private, no-store');
   res.set('Vary', 'Cookie');
   let access;
   try {
-    access = await resolveResearchAccess(req);
+    access = await resolveResearchAccess(req, pathname);
   } catch (error) {
     return res.status(503).json({ success: false, error: 'research_access_unavailable' });
   }
   if (access.state === 'ok') return next();
   const status = access.state === 'anonymous' ? 401 : 403;
   res.set('X-Research-Access', access.state);
+  res.set('X-Research-Required-Plan', access.required);
   const asset = /\.(?:csv|png|svg|json|js|css|map)$/i.test(req.path);
   if (req.method === 'GET' && !asset && req.accepts(['html', 'json']) === 'html') {
     return res.status(status).sendFile(path.join(__dirname, 'public', 'reports', 'locked.html'));
@@ -116,21 +118,28 @@ async function researchGate(req, res, next) {
 app.get('/api/research/access', asyncRoute(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   let access;
-  try { access = await resolveResearchAccess(req); } catch (error) { access = { state: 'unknown', role: null }; }
-  res.json({ state: access.state, allowed: access.state === 'ok', plan: access.state === 'ok' || access.state === 'insufficient' ? access.role : null });
+  const target = typeof req.query.path === 'string' && req.query.path.startsWith('/reports/') ? req.query.path : '';
+  try { access = await resolveResearchAccess(req, target); } catch (error) { access = { state: 'unknown', role: null, required: researchAccess.requiredPlan(target) }; }
+  res.json({ state: access.state, allowed: access.state === 'ok', plan: access.state === 'ok' || access.state === 'insufficient' ? access.role : null,
+    required: access.required });
 }));
 app.use(asyncRoute((req, res, next) => {
   let pathname;
   try { pathname = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, '/')); }
   catch (_) { return res.sendStatus(400); }
   if (pathname.startsWith('/reports/') && !RESEARCH_PUBLIC_PATHS.has(pathname)) {
-    return researchGate(req, res, next);
+    return researchGate(req, res, next, pathname);
   }
   return next();
 }));
 // Generated statistics live outside Git and outside public/; serve them only behind the gate.
 app.use('/reports/factor-stats/data', require('./commerce/factor-site.cjs').createFactorDataHandler('/app/factor-site'));
 app.use('/reports/factor-stats/data', express.static(path.join(RESEARCH_PRIVATE_DIR, 'factor-stats', 'data'), {
+  index: false, fallthrough: false, maxAge: 0, setHeaders: res => res.setHeader('Cache-Control', 'private, no-store')
+}));
+
+// WorldQuant simulation data is generated in OpenAlice and baked into the image outside public/ and Git.
+app.use('/reports/wq-simulation/data', express.static(process.env.WQ_SIMULATION_DATA_DIR || path.join(__dirname, 'wq-simulation-data'), {
   index: false, fallthrough: false, maxAge: 0, setHeaders: res => res.setHeader('Cache-Control', 'private, no-store')
 }));
 

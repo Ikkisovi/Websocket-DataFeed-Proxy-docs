@@ -9,11 +9,15 @@ const PRIVATE_DIR = path.join(TEST_DIR, 'private-research');
 fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 fs.mkdirSync(path.join(PRIVATE_DIR, 'factor-stats', 'data'), { recursive: true });
 fs.writeFileSync(path.join(PRIVATE_DIR, 'factor-stats', 'data', 'index.json'), '{"factors":[]}');
+const WQ_DATA_DIR = path.join(TEST_DIR, 'wq-simulation-data');
+fs.mkdirSync(path.join(WQ_DATA_DIR, 'a'), { recursive: true });
+fs.writeFileSync(path.join(WQ_DATA_DIR, 'index.json'), '{"alphas":[]}');
+fs.writeFileSync(path.join(WQ_DATA_DIR, 'a', 'X1.json'), '{"id":"X1"}');
 for (const [key, value] of Object.entries({
   DATA_DIR: TEST_DATA_DIR, PROXY_USERS_FILE: TEST_PROXY_FILE, THINKCENTRE_HOST: 'nobody@127.0.0.1', BYPASS_SYNC: 'true',
   PROXY_RT_URL: 'http://127.0.0.1:1', PROXY_REST_URL: 'http://127.0.0.1:1', PROXY_WS_HOST: '127.0.0.1', PROXY_WS_PORT: '1',
   ACCESS_LOG_DIR: path.join(TEST_DIR, 'access'), EMAIL_VERIFY_SECRET: 'test-secret', EMAIL_TEST_MODE: 'memory',
-  RESEARCH_PRIVATE_DIR: PRIVATE_DIR, USD_CAD_RATE_OVERRIDE: '1.2',
+  RESEARCH_PRIVATE_DIR: PRIVATE_DIR, USD_CAD_RATE_OVERRIDE: '1.2', WQ_SIMULATION_DATA_DIR: WQ_DATA_DIR,
 })) process.env[key] = value;
 fs.mkdirSync(process.env.ACCESS_LOG_DIR, { recursive: true });
 
@@ -49,6 +53,14 @@ describe('research access roles', () => {
     for (const role of ['basic', 'value', 'standard', 'premium', 'Premium', 'unrestricted']) expect(researchAccess.evaluate(role).allowed).toBe(true);
     for (const role of ['free', '', null, undefined, 'china', 'nonsense']) expect(researchAccess.evaluate(role).allowed).toBe(false);
   });
+  it('requires Standard or above, never trial, for the WorldQuant simulation pages', () => {
+    for (const role of ['standard', 'premium', 'test', 'unrestricted']) expect(researchAccess.evaluate(role, {}, '/reports/wq-simulation/data/index.json').allowed).toBe(true);
+    for (const role of ['basic', 'value', 'trial', 'free', 'china']) expect(researchAccess.evaluate(role, {}, '/reports/wq-simulation/').allowed).toBe(false);
+    expect(researchAccess.evaluate('basic', {}, '/reports/wq-simulationx/').allowed).toBe(true);
+    expect(researchAccess.requiredPlan('/reports/wq-simulation')).toBe('standard');
+    expect(researchAccess.requiredPlan('/reports/factor-stats/')).toBe('basic');
+    expect(researchAccess.evaluate('standard', { RESEARCH_ALLOWED_ROLES: 'premium' }, '/reports/wq-simulation/').allowed).toBe(false);
+  });
   it('lets operators narrow the list without a code change', () => {
     expect(researchAccess.evaluate('basic', { RESEARCH_ALLOWED_ROLES: 'premium' }).allowed).toBe(false);
   });
@@ -76,7 +88,7 @@ describe('gated research pages', () => {
       expect(res.text).not.toContain('A_rank5_5d');
     }
     const api = await request(app).get('/api/research/access');
-    expect(api.body).toEqual({ state: 'anonymous', allowed: false, plan: null });
+    expect(api.body).toEqual({ state: 'anonymous', allowed: false, plan: null, required: 'basic' });
   });
 
   it('answers a free account with 403 and tells the page which plan it holds', async () => {
@@ -87,7 +99,7 @@ describe('gated research pages', () => {
       expect(res.headers['x-research-access']).toBe('insufficient');
     }
     const api = await request(app).get('/api/research/access').set('Cookie', cookie);
-    expect(api.body).toEqual({ state: 'insufficient', allowed: false, plan: 'free' });
+    expect(api.body).toEqual({ state: 'insufficient', allowed: false, plan: 'free', required: 'basic' });
   });
 
   it('answers an expired Basic account like a free one', async () => {
@@ -113,6 +125,44 @@ describe('gated research pages', () => {
     });
   }
 
+  it('locks the WorldQuant simulation page and data for Basic and Value accounts', async () => {
+    for (const tier of ['basic', 'value']) {
+      const cookie = await cookieFor(seed(tier));
+      const page = await request(app).get('/reports/wq-simulation/').set('Cookie', cookie).set('Accept', 'text/html');
+      expect(page.statusCode).toBe(403);
+      expect(page.headers['x-research-required-plan']).toBe('standard');
+      expect(page.text).not.toContain('wq-simulation.js');
+      for (const url of ['/reports/wq-simulation/data/index.json', '/reports/wq-simulation/data/a/X1.json', '/reports/wq-simulation/wq-simulation.js']) {
+        expect((await request(app).get(url).set('Cookie', cookie)).statusCode).toBe(403);
+      }
+      expect((await request(app).get('/api/research/access?path=%2Freports%2Fwq-simulation%2F').set('Cookie', cookie)).body)
+        .toEqual({ state: 'insufficient', allowed: false, plan: tier, required: 'standard' });
+      expect((await request(app).get('/reports/factor-stats/').set('Cookie', cookie)).statusCode).toBe(200);
+    }
+  });
+
+  it('answers anonymous visitors to the WorldQuant simulation page with 401', async () => {
+    const res = await request(app).get('/reports/wq-simulation/data/index.json');
+    expect(res.statusCode).toBe(401);
+    expect(res.text).not.toContain('alphas');
+  });
+
+  for (const tier of ['standard', 'premium']) {
+    it(`serves ${tier} accounts the WorldQuant simulation page and data, never cached`, async () => {
+      const cookie = await cookieFor(seed(tier));
+      const page = await request(app).get('/reports/wq-simulation/').set('Cookie', cookie).set('Accept', 'text/html');
+      expect(page.statusCode).toBe(200);
+      expect(page.text).toContain('wq-simulation.js');
+      const data = await request(app).get('/reports/wq-simulation/data/index.json').set('Cookie', cookie);
+      expect(data.statusCode).toBe(200);
+      expect(data.headers['cache-control']).toBe('private, no-store');
+      expect(data.body).toEqual({ alphas: [] });
+      expect((await request(app).get('/reports/wq-simulation/data/a/X1.json').set('Cookie', cookie)).body).toEqual({ id: 'X1' });
+      expect((await request(app).get('/reports/wq-simulation/data/..%2f..%2fproxy-users.json').set('Cookie', cookie)).statusCode).not.toBe(200);
+      expect((await request(app).get('/api/research/access?path=/reports/wq-simulation/').set('Cookie', cookie)).body.allowed).toBe(true);
+    });
+  }
+
   it('does not serve files outside the private statistics directory', async () => {
     const cookie = await cookieFor(seed('basic'));
     const res = await request(app).get('/reports/factor-stats/data/..%2f..%2f..%2fproxy-users.json').set('Cookie', cookie);
@@ -129,7 +179,7 @@ describe('gated research pages', () => {
     fs.writeFileSync(TEST_PROXY_FILE, JSON.stringify(registry));
     const cookie = await cookieFor(account);
     expect((await request(app).get('/api/research/access').set('Cookie', cookie)).body)
-      .toEqual({ state: 'ok', allowed: true, plan: 'unrestricted' });
+      .toEqual({ state: 'ok', allowed: true, plan: 'unrestricted', required: 'basic' });
     for (const url of ['/reports/brain-stock-ranking/', '/reports/brain-stock-ranking/article.js',
       '/reports/factor-stats/', '/reports/factor-stats/data/index.json']) {
       expect((await request(app).get(url).set('Cookie', cookie)).statusCode).toBe(200);
