@@ -4481,6 +4481,9 @@ for sym, snap in data["snapshots"].items():
             ["/v3/option/snapshot/ohlc",         "Options snapshots", "Latest OHLC snapshot"],
             ["/v3/option/snapshot/quote",        "Options snapshots", "Latest NBBO quote snapshot"],
             ["/v3/option/snapshot/open_interest","Options snapshots", "Latest open-interest snapshot"],
+            ["/v3/option/snapshot/trade",        "Options snapshots", "Last trade of the session (real time)"],
+            ["/v3/option/snapshot/greeks/first_order", "Options snapshots", "Current first-order Greeks and IV (real time)"],
+            ["/v3/option/snapshot/greeks/implied_volatility", "Options snapshots", "Current bid / mid / ask IV (real time)"],
             ["/v3/option/history/eod",           "Options history",   "Daily EOD summary"],
             ["/v3/option/history/ohlc",          "Options history",   "Historical OHLC bars"],
             ["/v3/option/history/quote",         "Options history",   "Historical quotes"],
@@ -4573,6 +4576,76 @@ curl -H "Authorization: Bearer <TOKEN>" \\
   "${REST_BASE}/v3/option/history/trade_quote?root=SPY&expiration=20261218&strike=*&right=both&date=20261208"`}
       </pre>
 
+      <h2 id="post-v3-option-snapshot-trade" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/snapshot/trade</h2>
+      <DocDesc
+        zh="实时最新成交：返回一个合约当日最后一笔 OPRA 成交（价格、数量、交易所、成交条件、时间戳）。必须指定 root、expiration、strike 和 right，不支持整链通配（返回 422）。休市日无数据；快照缓存每天美东午夜清空。"
+        en="Real-time last trade: the most recent OPRA trade of the session for one contract (price, size, exchange, condition, timestamp). root, expiration, strike and right are required; whole-chain wildcards return 422. No data on a closed market day; the snapshot cache resets at midnight New York time."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/snapshot/trade`} />
+      <ParamTable rows={[
+        { name: "root",       type: "string", required: true,  desc: "Underlying root, e.g. SPY", zh: "标的代码，如 SPY" },
+        { name: "expiration", type: "string", required: true,  desc: "Exact expiration, YYYYMMDD", zh: "具体到期日，YYYYMMDD" },
+        { name: "strike",     type: "string", required: true,  desc: "Exact strike in dollars", zh: "具体行权价（美元）" },
+        { name: "right",      type: "string", required: true,  desc: "call | put", zh: "call / put" },
+      ]} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/snapshot/trade?root=SPY&expiration=20261211&strike=680&right=call"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 40 }}>
+{`// Response
+{
+  "endpoint": "/v3/option/snapshot/trade",
+  "method": "option_snapshot_trade",
+  "count": 1,
+  "data": [
+    {
+      "symbol": "SPY", "expiration": "2026-12-11", "strike": 680.0, "right": "CALL",
+      "timestamp": "2026-12-10T15:59:02.272000-05:00",
+      "price": 23.51, "size": 1, "exchange": 0, "condition": 18,
+      "sequence": -129254053, "records_back": 0
+    }
+  ]
+}`}
+      </pre>
+
+      <h2 id="post-v3-option-snapshot-greeks" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/snapshot/greeks/first_order</h2>
+      <DocDesc
+        zh="实时一阶 Greeks：当前的 delta、theta、vega、rho、epsilon、lambda 和隐含波动率，附带计算所用的 bid/ask 与标的价格及其时间戳。参数与 snapshot/trade 相同，只接受单个合约。收盘后返回当日最后一次计算值。"
+        en="Real-time first-order Greeks: current delta, theta, vega, rho, epsilon, lambda and implied volatility, with the bid/ask and underlying price (and its timestamp) used in the calculation. Parameters match snapshot/trade; one exact contract per request. After the close it returns the session's last calculation."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/snapshot/greeks/first_order`} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/snapshot/greeks/first_order?root=SPY&expiration=20261211&strike=680&right=call"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 40 }}>
+{`// Response row
+{
+  "symbol": "SPY", "expiration": "2026-12-11", "strike": 680.0, "right": "CALL",
+  "timestamp": "2026-12-10T16:15:00.001000-05:00",
+  "bid": 22.42, "ask": 24.97,
+  "delta": 0.9005, "theta": -1.6761, "vega": 6.3949, "rho": 1.6516, "epsilon": -1.7158, "lambda": 26.7158,
+  "implied_vol": 0.4985, "iv_error": 0.0,
+  "underlying_timestamp": "2026-12-10T16:20:33.206000-05:00", "underlying_price": 702.75
+}`}
+      </pre>
+
+      <h2 id="post-v3-option-snapshot-implied-volatility" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/snapshot/greeks/implied_volatility</h2>
+      <DocDesc
+        zh="实时隐含波动率：当前 bid、中间价、ask 三档 IV 及标的价格。参数与 snapshot/trade 相同，只接受单个合约。某一档报价无效时该档 IV 为 0。"
+        en="Real-time implied volatility from the current bid, midpoint and ask, with the underlying price. Parameters match snapshot/trade; one exact contract per request. A side with an invalid quote reports IV 0."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/snapshot/greeks/implied_volatility`} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/snapshot/greeks/implied_volatility?root=SPY&expiration=20261211&strike=680&right=call"`}
+      </pre>
+      <p style={{ fontSize: 13, color: "var(--ink-muted)", margin: "0 0 40px" }}>
+        Each snapshot request is one upstream request; poll a handful of contracts rather than sweeping a chain, and use the history endpoints after the close for whole-chain work.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>每次快照请求都会实时访问上游。请只轮询少量合约，不要逐个扫描整条链；整链数据请在收盘后用历史接口获取。</span>
+      </p>
+
       <h2 id="post-v3-option-history-greeks" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/history/greeks/first_order</h2>
       <DocDesc
         zh="历史一阶 Greeks：delta、theta、vega、rho、epsilon、lambda 以及隐含波动率，按 interval 在盘中采样（09:30–16:00 美东）。Greeks 用期权和标的的中间价计算，利率默认 SOFR。iv_error 表示 IV 求解误差，报价为 0 或无效时 IV 和 Greeks 为 0、iv_error 较大，请过滤。"
@@ -4613,8 +4686,8 @@ curl -H "Authorization: Bearer <TOKEN>" \\
 }`}
       </pre>
       <p style={{ fontSize: 13, color: "var(--ink-muted)", margin: "0 0 40px" }}>
-        Gamma and other second-/third-order Greeks are not part of the intraday first-order series; use <code>/v3/option/history/greeks/eod</code> for a daily value. Current-session Greeks come from <code>/v1/options/snapshots</code>.
-        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>盘中一阶序列不含 gamma 等二阶、三阶 Greeks，需要日度值请用 greeks/eod；当前交易日的 Greeks 用 /v1/options/snapshots。</span>
+        Gamma and other second-/third-order Greeks are not part of the intraday first-order series; use <code>/v3/option/history/greeks/eod</code> for a daily value. Current-session Greeks come from <code>/v3/option/snapshot/greeks/first_order</code>.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>盘中一阶序列不含 gamma 等二阶、三阶 Greeks，需要日度值请用 greeks/eod；当前交易日的 Greeks 用 /v3/option/snapshot/greeks/first_order。</span>
       </p>
 
       <h2 id="post-v3-option-history-implied-volatility" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/history/greeks/implied_volatility</h2>
