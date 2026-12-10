@@ -329,6 +329,7 @@ const SECTION_ZH_LABELS = {
   "Channels": "数据通道",
   "stocks": "美股实时流 (stocks)",
   "options": "期权实时流 (options)",
+  "theta-options": "期权实时流 二 (theta-options)",
   "boats": "大宗暗盘流 (boats)",
   "overnight": "夜盘交易流 (overnight)",
   "crypto": "加密货币流 (crypto)",
@@ -447,7 +448,7 @@ function getDocSections(tab, page) {
     { title: "Coverage", items: ["Snapshot boundary", "Future data families"] },
   ] : tab === "ws" ? [
     { title: "Connecting", items: ["Endpoint", "Auth message", "Heartbeat"] },
-    { title: "Channels", items: ["stocks", "options", "crypto", "news", "overnight"] },
+    { title: "Channels", items: ["stocks", "options", "theta-options", "crypto", "news", "overnight"] },
     { title: "Messages", items: ["Subscribe", "Unsubscribe", "Trade", "Quote", "Bar"] },
     { title: "Operations", items: ["Reconnect", "Backpressure"] },
   ] : [
@@ -531,7 +532,7 @@ function legacyDocsPath(hash) {
   if (hash.startsWith("cn-")) return DOC_PATHS.marketCn;
   if (hash.includes("spectral")) return DOC_PATHS.marketResearch;
   if (hash.includes("indices")) return DOC_PATHS.marketIndices;
-  if (["endpoint", "auth-message", "heartbeat", "stocks", "options", "crypto", "news", "overnight", "reconnect", "backpressure", "ws"].includes(hash)) return DOC_PATHS.websocket;
+  if (["endpoint", "auth-message", "heartbeat", "stocks", "options", "theta-options", "crypto", "news", "overnight", "reconnect", "backpressure", "ws"].includes(hash)) return DOC_PATHS.websocket;
   if (hash.includes("options") || hash.startsWith("post-v3-option") || hash === "provider-fallback-cache") return DOC_PATHS.marketOptions;
   if (hash.includes("crypto") || hash.includes("history-news")) return DOC_PATHS.marketCryptoNews;
   if (["subscribe", "unsubscribe", "trade", "quote", "bar"].includes(hash)) return DOC_PATHS.subscriptions;

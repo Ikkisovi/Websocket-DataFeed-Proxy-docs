@@ -4944,9 +4944,10 @@ function WsUsageBody({ focus, articleId }) {
           ["stocks", "/stream", "JSON data"], ["options", "/stream/options", "JSON data"],
           ["boats", "/stream/boats", "JSON data"], ["overnight", "/stream/overnight", "JSON data"],
           ["crypto", "/stream/crypto", "JSON"], ["news", "/stream/news", "JSON"],
-        ].map(([channel, path, format]) => <tr key={channel}>
+          ["theta-options", "/stream/theta-options", "JSON data", ["standard", "premium"]],
+        ].map(([channel, path, format, plans]) => <tr key={channel}>
           <td>{channel}</td><td><code>{path}</code></td><td>{format}</td>
-          {["free", "basic", "value", "standard", "premium"].map(name => <td key={name}>{PRODUCT_CATALOG.tiers[name].permissions.ws[channel] ? "✓" : "—"}</td>)}
+          {["free", "basic", "value", "standard", "premium"].map(name => <td key={name}>{(plans ? plans.includes(name) : PRODUCT_CATALOG.tiers[name].permissions.ws[channel]) ? "✓" : "—"}</td>)}
         </tr>)}</tbody>
       </table>
 
@@ -5022,6 +5023,31 @@ await ws.send(json.dumps({
         zh="OPRA 官方期权行情实时流：在 trades 和 quotes 列表中传入标准 OCC 期权代码进行订阅。除 Basic 套餐外均可使用。支持 SPX/SPXW、VIX/VIXW、DJX、XSP 等主流指数期权。行情以二进制 WebSocket 帧内的原始 JSON 通过 /stream/options 推送。"
         en="Live OPRA options feed. Subscribe using OCC symbols in the trades and quotes lists. All tiers except Basic. Index options are supported for SPX/SPXW, VIX/VIXW, DJX and XSP families."
       />
+
+      <h2 id="theta-options" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>{isZh ? "期权实时行情流二 (theta-options)" : "theta-options"}</h2>
+      <DocDesc
+        zh="第二条期权实时流，来自另一家 OPRA 数据源，与 /stream/options 相互独立，可以同时连接用来交叉核对或备援。在 quotes 和 trades 中传入 OCC 合约代码（如 SPY261218C00680000），不支持股票代码、通配符和 OI。Standard、Premium 可用；每个连接最多 100 个订阅（Premium 500），同一合约的 quotes 和 trades 各算一个。字段名与 REST /v3/option/snapshot/* 一致，时间戳为美东时间。"
+        en="A second live options feed from an independent OPRA source, separate from /stream/options, so you can connect to both to cross-check or fail over. Subscribe OCC contract symbols (e.g. SPY261218C00680000) in quotes and trades; stock symbols, wildcards and open interest are not supported. Standard and Premium; up to 100 subjects per connection (Premium 500), where quotes and trades on one contract count as two. Field names match REST /v3/option/snapshot/*, and timestamps are New York time."
+      />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`ws = await websockets.connect("${WS_BASE}/stream/theta-options")
+await ws.send(json.dumps({"action": "auth", "key": TOKEN, "secret": TOKEN}))
+await ws.send(json.dumps({
+    "action": "subscribe",
+    "quotes": ["SPY261218C00680000"],
+    "trades": ["SPY261218C00680000"]
+}))
+# -> {"T":"subscription","mode":"theta-options","subjects":[...]}`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 24 }}>
+{`// Quote
+{"T":"q","S":"SPY261218C00680000","timestamp":"2026-12-10T15:59:02.272-05:00",
+ "bid":25.09,"bid_size":33,"bid_exchange":5,"bid_condition":50,
+ "ask":26.29,"ask_size":317,"ask_exchange":5,"ask_condition":50,"received_at_ns":1796938742301000000}
+// Trade
+{"T":"t","S":"SPY261218C00680000","timestamp":"2026-12-10T15:59:02.272-05:00",
+ "price":23.51,"size":1,"exchange":0,"condition":18,"sequence":-129254053,"received_at_ns":1796938742301000000}`}
+      </pre>
 
       <h2 id="crypto" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>{isZh ? "加密货币实时流 (crypto)" : "crypto"}</h2>
       <DocDesc

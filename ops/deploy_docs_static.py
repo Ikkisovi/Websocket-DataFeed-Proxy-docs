@@ -246,6 +246,7 @@ DOC_ARTICLE_INDEXES = (
     "docs/realtime/websocket/reconnect/index.html",
     "docs/realtime/websocket/stocks/index.html",
     "docs/realtime/websocket/subscribe/index.html",
+    "docs/realtime/websocket/theta-options/index.html",
     "docs/realtime/websocket/trade/index.html",
     "docs/realtime/websocket/unsubscribe/index.html",
     "docs/universes/universe-overview/index.html",
