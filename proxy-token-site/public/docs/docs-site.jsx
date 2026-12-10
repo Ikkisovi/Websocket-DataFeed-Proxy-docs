@@ -4184,8 +4184,8 @@ for row in data["data"][:5]:
 
       <h2 id="post-v1-history-options-trades" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v1/history/options/trades</h2>
       <DocDesc
-        zh="按 OCC 合约代码查询历史期权逐笔成交。数据为逐笔 OPRA 成交（provider: thetadata），历史从 2016-01-01 起，不再受单页 1 万笔限制。主数据源还没有某天的数据时（例如当天收盘后、隔夜处理完成前），2024-02-01 之后的区间会改用备用成交源，并在 providers/coverage_roles 中标明。"
-        en="Historical option trade ticks by OCC symbol. Trades are tick-level OPRA data (provider: thetadata) from 2016-01-01, with no single-page 10,000-trade limit. When the primary source has no data for a day yet (for example after the close, before its overnight processing finishes), ranges on or after 2024-02-01 fall back to a secondary trade feed, labelled in providers/coverage_roles."
+        zh="按 OCC 合约代码查询历史期权逐笔成交。数据为逐笔 OPRA 成交（provider: thetadata），历史从 2016-01-01 起，不再受单页 1 万笔限制。主数据源还没有某天的数据时（例如每天美东 00:00–01:45 重置期间），2024-02-01 之后的区间会改用备用成交源，并在 providers/coverage_roles 中标明。"
+        en="Historical option trade ticks by OCC symbol. Trades are tick-level OPRA data (provider: thetadata) from 2016-01-01, with no single-page 10,000-trade limit. When the primary source has no data for a day yet (for example during its nightly reset, 00:00–01:45 New York time), ranges on or after 2024-02-01 fall back to a secondary trade feed, labelled in providers/coverage_roles."
       />
       <EndpointBadge method="GET/POST" path={`${REST_BASE}/v1/history/options/trades`} />
       <ParamTable rows={[
@@ -4663,8 +4663,8 @@ curl -H "Authorization: Bearer <TOKEN>" \\
 }`}
       </pre>
       <p style={{ fontSize: 14, color: "var(--ink-muted)", margin: "0 0 48px" }}>
-        Shared rules for these history endpoints: <code>expiration</code> must be an exact date; one request covers at most 31 days; history starts on 2016-01-01 (earlier dates are rejected by the data source). A session becomes available after the data source's overnight processing — right after the close a same-day request can return an empty <code>data</code> array. Oversized responses return <code>422 native_response_budget_exceeded</code> with no partial rows: narrow <code>strike</code>/<code>strike_range</code>, shorten the dates or use a larger <code>interval</code>. Limits: 3 concurrent historical requests per user; back off on <code>429</code>/<code>502</code> using <code>Retry-After</code>.
-        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>通用规则：expiration 必须是具体日期；单次最多 31 天；历史从 2016-01-01 起（更早日期会被数据源拒绝）。某个交易日要等数据源隔夜处理完成后才有数据，收盘后立即查当天可能返回空 data。响应超限返回 422 native_response_budget_exceeded，不返回部分数据：请缩小行权价范围、缩短日期或加大 interval。限流：每用户 3 个历史并发；遇到 429/502 按 Retry-After 退避。</span>
+        Shared rules for these history endpoints: <code>expiration</code> must be an exact date; one request covers at most 31 days; history starts on 2016-01-01 (earlier dates are rejected by the data source). Each night from 00:00 to about 01:45 New York time the source resets, and the previous session can return an empty <code>data</code> array during that window; retry after 01:45. Oversized responses return <code>422 native_response_budget_exceeded</code> with no partial rows: narrow <code>strike</code>/<code>strike_range</code>, shorten the dates or use a larger <code>interval</code>. Limits: 3 concurrent historical requests per user; back off on <code>429</code>/<code>502</code> using <code>Retry-After</code>.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>通用规则：expiration 必须是具体日期；单次最多 31 天；历史从 2016-01-01 起（更早日期会被数据源拒绝）。每天美东 00:00 至约 01:45 数据源重置，这段时间查询前一交易日可能返回空 data，请在 01:45 之后重试。响应超限返回 422 native_response_budget_exceeded，不返回部分数据：请缩小行权价范围、缩短日期或加大 interval。限流：每用户 3 个历史并发；遇到 429/502 按 Retry-After 退避。</span>
       </p>
 
       {/* ── Crypto ── */}
