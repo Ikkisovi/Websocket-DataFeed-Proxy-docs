@@ -14,6 +14,7 @@ const DOC_PATHS = {
   financial: "/docs/financial/",
   financialRegular: "/docs/financial/regular/",
   financialMorningstar: "/docs/financial/morningstar/",
+  financialSec: "/docs/financial/sec/",
   financialStatements: "/docs/financial/statements/",
   financialRatios: "/docs/financial/ratios-growth/",
   bulk: "/docs/bulk/download/",
@@ -43,13 +44,14 @@ const NAV_GROUPS = [
   {
     key: "financial",
     label: "财务数据", en: "Financial data",
-    match: ["fmp", "fmp-fundamentals", "morningstar", "eodhd", "universe"],
+    match: ["fmp", "fmp-fundamentals", "morningstar", "sec", "eodhd", "universe"],
     mainTab: "fmp",
     items: [
-      { label: "选择数据源", en: "Choose source", desc: "Regular / FMP · Morningstar · Corporate events", href: DOC_PATHS.financial },
+      { label: "选择数据源", en: "Choose source", desc: "SEC · Morningstar · Regular / FMP · Corporate events", href: DOC_PATHS.financial },
       { label: "Universe 股票名单", en: "Universe member lists", desc: "Members · Saved versions", href: DOC_PATHS.universes },
       { label: "公司事件", en: "Corporate events", desc: "Earnings · Dividends · Splits · M&A · Halts", update: { zh: "每日纽约 06:45 / 18:15 两轮装载", en: "Loaded daily at 06:45 / 18:15 ET" }, href: DOC_PATHS.financialEodhd },
-      { label: "Morningstar（推荐）", en: "Morningstar (recommended)", desc: "Daily wide fundamentals", update: { zh: "每日美西 06:00 / 纽约 09:00 起更新", en: "Daily from 06:00 PT / 09:00 ET" }, href: DOC_PATHS.financialMorningstar },
+      { label: "SEC 财报", en: "SEC fundamentals", desc: "Filing-date PIT · 18 fields · 2015+", update: { zh: "每日纽约 05:00，工作日盘中多轮增量", en: "Daily 05:00 ET plus intraday refreshes on weekdays" }, href: DOC_PATHS.financialSec },
+      { label: "Morningstar", en: "Morningstar", desc: "Daily wide fundamentals", update: { zh: "每日美西 06:00 / 纽约 09:00 起更新", en: "Daily from 06:00 PT / 09:00 ET" }, href: DOC_PATHS.financialMorningstar },
       { label: "Regular / FMP", en: "Regular / FMP", desc: "50+ standard endpoints", href: DOC_PATHS.financialRegular },
       { label: "财务三表", en: "Financial statements", desc: "Income · Balance · Cashflow", href: DOC_PATHS.financialStatements },
       { label: "比率与增长", en: "Ratios & growth", desc: "Ratios · Growth", href: DOC_PATHS.financialRatios },
@@ -94,6 +96,7 @@ const DOC_PAGE_CONFIG = {
   financial: { path: DOC_PATHS.financial, tab: "fmp" },
   "financial-regular": { path: DOC_PATHS.financialRegular, tab: "fmp-fundamentals" },
   "financial-morningstar": { path: DOC_PATHS.financialMorningstar, tab: "morningstar" },
+  "financial-sec": { path: DOC_PATHS.financialSec, tab: "sec" },
   "financial-statements": { path: DOC_PATHS.financialStatements, tab: "fmp-fundamentals", focus: "statements" },
   "financial-ratios": { path: DOC_PATHS.financialRatios, tab: "fmp-fundamentals", focus: "ratios" },
   bulk: { path: DOC_PATHS.bulk, tab: "bulk" },
@@ -231,6 +234,10 @@ const SECTION_ZH_LABELS = {
   "Financial data API": "财务数据 API",
   "Morningstar fundamentals": "Morningstar 财务数据",
   "Morningstar overview": "Morningstar 概览",
+  "SEC overview": "SEC 财报概览",
+  "SEC fundamentals history": "查询 SEC 财报",
+  "SEC coverage and validation": "覆盖范围与校验",
+  "SEC fundamentals": "SEC 财报",
   "What is PIT?": "什么是 PIT？",
   "Deduplication": "去重与数据处理",
   "Morningstar fields": "Morningstar 字段字典",
@@ -387,6 +394,7 @@ function slugify(text) {
 function docSectionId(tab, label) {
   return tab === "universe" ? ({"What you can get":"universe-overview","Get and save a member list":"universe-read"})[label] || slugify(label)
     : tab === "eodhd" ? ({"Event overview":"eodhd-overview","Find company events":"eodhd-history","Sources and coverage":"eodhd-coverage"})[label] || slugify(label)
+    : tab === "sec" ? ({"SEC overview":"sec-overview","SEC fundamentals history":"sec-history","SEC coverage and validation":"sec-coverage"})[label] || slugify(label)
     : ({"Daily financial history":"morningstar-history","Available financial dates":"morningstar-coverage"})[label] || (tab === "fmp-fundamentals"
     ? FMP_ID_MAP[label] || `fmp-${slugify(label)}`
     : ID_MAP[label] || slugify(label));
@@ -395,6 +403,7 @@ function docSectionId(tab, label) {
 function getDocSections(tab, page) {
   const sections = tab === "universe" ? [{title:"Universe member lists",items:["What you can get","Get and save a member list"]}]
     : tab === "eodhd" ? [{title:"Corporate events",items:["Event overview","Find company events","Sources and coverage"]}]
+    : tab === "sec" ? [{title:"SEC fundamentals",items:["SEC overview","SEC fundamentals history","SEC coverage and validation"]}]
     : tab === "proxy" ? [
     { title: "Getting started", items: ["Overview", "Authentication", "Response delivery", "API contract", "Tiers & permissions", "Free plan usage"] },
     { title: "Token API", items: ["register", "check-status", "generate-token"] },
@@ -487,7 +496,7 @@ function articleItems(sections) {
 
 const DOC_ARTICLES = {};
 for (const [page, config] of Object.entries(DOC_PAGE_CONFIG)) {
-  if (!["proxy", "ws", "fmp-fundamentals", "morningstar", "eodhd", "universe"].includes(config.tab)) continue;
+  if (!["proxy", "ws", "fmp-fundamentals", "morningstar", "sec", "eodhd", "universe"].includes(config.tab)) continue;
   for (const item of articleItems(getDocSections(config.tab, page))) {
     const id = docSectionId(config.tab, item.label);
     // cn-* sidebar entries outside market-cn are cross-page links: they must
@@ -512,6 +521,7 @@ function legacyDocsPath(hash) {
   if (!hash) return null;
   if (hash === "fmp" || hash === "financial-source-selector" || hash.startsWith("fmp-data-")) return DOC_PATHS.financial;
   if (hash === "morningstar" || hash.startsWith("morningstar-")) return DOC_PATHS.financialMorningstar;
+  if (hash === "sec-fundamentals" || hash.startsWith("sec-")) return DOC_PATHS.financialSec;
   if (["fmp-income-statement", "fmp-balance-sheet-statement", "fmp-cash-flow-statement", "fmp-pit-statements"].includes(hash)) return DOC_PATHS.financialStatements;
   if (hash.startsWith("fmp-ratio") || hash.startsWith("fmp-key-metric") || hash.includes("growth") || hash === "fmp-enterprise-values" || hash === "fmp-financial-scores") return DOC_PATHS.financialRatios;
   if (hash.startsWith("fmp-")) return DOC_PATHS.financialRegular;

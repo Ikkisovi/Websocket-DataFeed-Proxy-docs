@@ -49,7 +49,7 @@ home.window.close();
 const tokenBundle = fs.readFileSync(new URL("../public/assets/token-page.js", import.meta.url), "utf8");
 for (const language of ["zh", "en"]) {
   const embedded = await render("/", language, tokenBundle);
-  for (const [path, times] of [["/docs/financial/eodhd/", [/06:45/, /18:15/]], ["/docs/financial/morningstar/", [/06:00/, /09:00/]]]) {
+  for (const [path, times] of [["/docs/financial/eodhd/", [/06:45/, /18:15/]], ["/docs/financial/morningstar/", [/06:00/, /09:00/]], ["/docs/financial/sec/", [/05:00/]]]) {
     const link = embedded.window.document.querySelector(`a[href="${path}"]`);
     assert(link, `Embedded homepage is missing ${path}`);
     for (const time of times) assert.match(link.textContent, time);
@@ -57,11 +57,15 @@ for (const language of ["zh", "en"]) {
   assert(embedded.window.document.querySelector('a[href="/docs/universes/"]'));
   embedded.window.LeandataI18n.destroy();
   embedded.window.close();
-  for (const path of ["/docs/financial/morningstar/", "/docs/financial/eodhd/", "/docs/financial/morningstar/morningstar-coverage/", "/docs/financial/eodhd/eodhd-coverage/"]) {
+  for (const path of ["/docs/financial/morningstar/", "/docs/financial/eodhd/", "/docs/financial/morningstar/morningstar-coverage/", "/docs/financial/eodhd/eodhd-coverage/", "/docs/financial/sec/", "/docs/financial/sec/sec-coverage/"]) {
     const page = await render(path, language);
     const schedule = page.window.document.querySelector("main [data-update-schedule]");
     assert(schedule, `Update guidance is missing on ${path}`);
-    if (path.includes("/eodhd/")) {
+    if (path.includes("/sec/")) {
+      assert.match(schedule.textContent, /05:00/);
+      assert.match(schedule.textContent, /15:35/);
+      assert.match(schedule.textContent, /coverage/);
+    } else if (path.includes("/eodhd/")) {
       assert.match(schedule.textContent, /06:45/);
       assert.match(schedule.textContent, /18:15/);
       assert.match(schedule.textContent, /coverage/);

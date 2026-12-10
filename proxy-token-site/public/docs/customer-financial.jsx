@@ -121,6 +121,88 @@ export function MorningstarCustomerBody({ articleId, isZh }) {
   </DocContent>;
 }
 
+function SecPlan({ isZh }) {
+  return <p className="callout">{isZh
+    ? "Standard 和 Premium 账户可用，沿用现有 token 即可；Free 套餐不可用（返回 403 free_tier_capability_denied）。"
+    : "Available on Standard and Premium accounts with your existing token. The Free plan is not included (403 free_tier_capability_denied)."}</p>;
+}
+function SecUpdate({ isZh }) {
+  return <div className="callout" data-update-schedule="true">
+    <strong>{isZh ? "更新时间：每天纽约时间 05:00 日增量；周一至周五 07:00、09:00、11:00、13:00、15:00、15:35 盘中增量。" : "Updates: a daily increment at 05:00 New York time, plus intraday refreshes at 07:00, 09:00, 11:00, 13:00, 15:00 and 15:35 on weekdays."}</strong>{" "}
+    {isZh ? "每次构建校验、回读通过后才切换为当前版本；以 coverage 返回的 build_id、committed_at 和日期范围为准。" : "Each build becomes current only after validation and readback pass; use build_id, committed_at and the date range from coverage as the actual version."}
+  </div>;
+}
+const SEC_FIELD_ROWS = [
+  ["total_revenue / total_revenue_3m", "Revenue: the latest fiscal year as filed in the annual report, and the latest single quarter (_3m).", "营收：最近财年（年报）数值，以及最近单季（_3m）。"],
+  ["operating_income / operating_income_3m", "Operating income: latest fiscal year and latest quarter.", "营业利润：最近财年与最近单季。"],
+  ["net_income / net_income_3m", "Net income: latest fiscal year and latest quarter.", "净利润：最近财年与最近单季。"],
+  ["operating_cash_flow / operating_cash_flow_3m", "Cash from operations: latest fiscal year and latest quarter.", "经营现金流：最近财年与最近单季。"],
+  ["capital_expenditure / capital_expenditure_3m", "Capital expenditure: latest fiscal year and latest quarter; negative numbers.", "资本开支：最近财年与最近单季；为负数。"],
+  ["total_assets / total_liabilities / cash_and_equivalents / stockholders_equity", "Balance sheet from the latest filing (quarterly or annual).", "最近一次申报（季报或年报）的资产负债表数值。"],
+  ["total_assets_12m / total_liabilities_12m / cash_and_equivalents_12m / stockholders_equity_12m", "The same items at the latest fiscal year-end.", "同一项目在最近财年末的数值。"],
+];
+export function SecCustomerBody({ articleId, isZh }) {
+  const t = (en, zh) => isZh ? zh : en;
+  const sauth = '-H "Authorization: Bearer <YOUR_TOKEN>"';
+  return <DocContent articleId={articleId} data-no-i18n="true" style={{ maxWidth: 860 }}>
+    <h2 id="sec-overview" className="display-title">{t("SEC fundamentals", "SEC 财报")}</h2>
+    <SecPlan isZh={isZh} />
+    <SecUpdate isZh={isZh} />
+    <p>{t("Company fundamentals built by LeanData directly from SEC EDGAR filings (XBRL company facts and, when needed, the filing's inline XBRL). It covers about 840 NDX and SPX companies, past and present, from 2015, with 18 fields: revenue, operating income, net income, operating cash flow and capital expenditure (latest fiscal year and latest quarter), plus total assets, liabilities, cash and equity (latest filing and fiscal year-end).", "LeanData 直接从 SEC EDGAR 财报（XBRL company facts，必要时解析财报内联 XBRL）自建的公司基本面。覆盖约 840 家 NDX 和 SPX 历史与现有成分公司，2015 年起，共 18 个字段：营收、营业利润、净利润、经营现金流、资本开支（最近财年与最近单季），以及总资产、总负债、现金和股东权益（最近一次申报与财年末）。")}</p>
+    <p>{t("Values are point in time by SEC filing date: a value becomes visible on the first session strictly after its filing, and a restatement is added as a later run without changing earlier ones. Back-tests can therefore read exactly what was public on each day.", "数值按 SEC 申报日做时点（PIT）：一项数值从申报日之后的第一个交易日起可见；重述作为新的区间追加，不改写之前的值。因此回测可以按天读到当时已公开的数据。")}</p>
+    <p>{t("Amounts are in the reporting currency as filed and are not converted. Foreign private issuers file annually, so they carry annual values only. To keep results comparable with Morningstar, each company's definition of net income, operating income, capital expenditure and total liabilities was chosen to match Morningstar where the filings allow; coverage reports the field-level agreement.", "金额为申报原币种，不做换算。外国私人发行人只按年申报，因此只有年度数值。为便于与 Morningstar 对照，净利润、营业利润、资本开支和总负债的口径按公司选择，在财报允许的范围内与 Morningstar 一致；各字段的一致率见 coverage。")}</p>
+    <p><a href={docArticlePath("financial-sec", "sec-history")}>{t("Query SEC fundamentals →", "查询 SEC 财报 →")}</a>{" · "}<a href={docArticlePath("financial-sec", "sec-coverage")}>{t("Coverage and validation →", "覆盖范围与校验 →")}</a>{" · "}<a href={DOC_PATHS.financialMorningstar}>Morningstar</a></p>
+
+    <h2 id="sec-history" className="display-title">{t("Query SEC fundamentals", "查询 SEC 财报")}</h2>
+    {articleId && <SecPlan isZh={isZh} />}
+    <p>{t("Use GET or POST /v1/fundamentals/sec/history. Each row is a run: one value that stays in effect from start_date to end_date (inclusive sessions). Rows overlapping your start–end window are returned.", "使用 GET 或 POST /v1/fundamentals/sec/history。每行是一个区间（run）：某个数值从 start_date 到 end_date（含首尾交易日）有效。返回与请求 start–end 有重叠的所有区间。")}</p>
+    <pre className="code">{`curl --get "https://api.leandata.uk/v1/fundamentals/sec/history" \\
+  ${sauth} \\
+  --data-urlencode "symbols=AAPL" \\
+  --data-urlencode "fields=net_income,total_revenue_3m" \\
+  --data-urlencode "start=2026-10-01" \\
+  --data-urlencode "end=2026-12-08"`}</pre>
+    <pre className="code">{`{
+  "schema": "sec_xbrl_fundamentals_history_v1",
+  "source": "sec_xbrl",
+  "request": { "start": "2026-10-01", "end": "2026-12-08", "symbols": ["AAPL"], "fields": ["total_revenue_3m", "net_income"], "limit": 5000 },
+  "row_count": 4, "truncated": false,
+  "rows": [
+    { "symbol": "AAPL", "sid": "AAPL R735QTJ8XC9X", "field": "net_income",
+      "start_date": "2025-11-03", "end_date": "2026-11-02", "value": 112010000000, "filed_date": "2025-10-31" },
+    { "symbol": "AAPL", "sid": "AAPL R735QTJ8XC9X", "field": "net_income",
+      "start_date": "2026-11-03", "end_date": "2026-12-09", "value": 132175000000, "filed_date": "2026-11-03" }
+  ]
+}`}</pre>
+    <Fields isZh={isZh} rows={[
+      ["symbols", "Up to 100 comma-separated tickers. Without symbols, the window must be shorter than seven days (a cross-section).", "最多 100 个逗号分隔的股票代码。不传 symbols 时，日期窗口须短于 7 天（横截面查询）。"],
+      ["fields", "Comma-separated field names from the table below; default all 18.", "逗号分隔的字段名，见下表；默认全部 18 个。"],
+      ["start / end", "YYYY-MM-DD. end defaults to today and start to 30 days before end.", "YYYY-MM-DD。end 默认今天，start 默认 end 前 30 天。"],
+      ["limit", "Rows per request, default 5000, at most 10000. truncated: true means more rows matched; narrow the symbols, fields or dates.", "每次返回行数，默认 5000，最多 10000。truncated 为 true 表示还有更多匹配行，请缩小股票、字段或日期。"],
+      ["rows[].sid", "Stable security ID; use it to join across ticker changes.", "稳定的证券 ID；代码变更时用它关联。"],
+      ["rows[].start_date / end_date", "First and last session on which the value applies.", "该数值生效的第一个和最后一个交易日。"],
+      ["rows[].filed_date", "The SEC filing the value comes from; the value is visible only after this date.", "数值来源的 SEC 申报日期；只在该日期之后可见。"],
+    ]} />
+    <h3>{t("Fields", "字段")}</h3>
+    <Fields isZh={isZh} rows={SEC_FIELD_ROWS} />
+    <p>{t("A trailing-twelve-month value is not stored; sum the last four quarterly (_3m) values yourself, keeping each one's filing date.", "不直接提供 TTM（滚动十二个月）数值；如需要，请自行把最近四个单季（_3m）相加，并保留各自的申报日期。")}</p>
+    <p>{t("To get a daily panel, expand each run over its sessions. A missing field or date means the filings do not provide it; keep it missing rather than zero.", "需要日度面板时，把每个区间展开到其覆盖的交易日。缺失的字段或日期表示财报未提供，应保持缺失，不要填 0。")}</p>
+
+    <h2 id="sec-coverage" className="display-title">{t("Coverage and validation", "覆盖范围与校验")}</h2>
+    <SecUpdate isZh={isZh} />
+    <pre className="code">{`curl "https://api.leandata.uk/v1/fundamentals/sec/coverage" \\
+  ${sauth}`}</pre>
+    <Fields isZh={isZh} rows={[
+      ["build.build_id / committed_at / dates", "The current build, when it was committed and its first and last session. Record build_id with saved results.", "当前构建、提交时间及其首末交易日。保存结果时请记录 build_id。"],
+      ["totals", "Runs, securities, tickers and the overall date range.", "区间数、证券数、代码数和整体日期范围。"],
+      ["by_field", "Runs, securities and date range per field.", "各字段的区间数、证券数和日期范围。"],
+      ["validation", "Per-field agreement with Morningstar on index-member sessions from 2018-01-02: exact (within 0.1%), within_1pct, reference_only (Morningstar has a value, SEC does not) and build_only (the reverse).", "各字段与 Morningstar 在 2018-01-02 以来指数成员交易日上的一致率：exact（误差 0.1% 以内）、within_1pct、reference_only（Morningstar 有值、SEC 没有）和 build_only（反之）。"],
+    ]} />
+    <p>{t("Agreement differs by field: for example net income matches Morningstar exactly on about 95% of cells, cash and equivalents on about 86% and quarterly capital expenditure on about 81%. Read validation for the field you use before treating the two sources as interchangeable.", "各字段一致率不同：例如净利润约 95% 的单元格与 Morningstar 完全一致，现金及等价物约 86%，单季资本开支约 81%。把两个来源当作可互换之前，请先查看所用字段的 validation。")}</p>
+    <p>{t("For 401 or 403, check your token and plan; for a temporary 503, retry later — an unavailable archive returns an error, never an empty answer.", "遇到 401 或 403，请检查 token 和套餐；临时 503 请稍后重试——归档不可用时返回错误，不会返回空结果。")}</p>
+  </DocContent>;
+}
+
 function EventsUpdate({ isZh }) {
   return <div className="callout" data-update-schedule="true">
     <strong>{isZh ? "更新时间：每天纽约时间 06:45 和 18:15 两轮装载。交易暂停（halt）约每 3 分钟抓取一次，并在下一轮装载时进入接口。" : "Updates: the feed is loaded twice daily at 06:45 and 18:15 New York time. Trading halts are polled about every 3 minutes and appear at the next load."}</strong>{" "}

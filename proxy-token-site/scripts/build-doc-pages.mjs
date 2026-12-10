@@ -32,6 +32,7 @@ const pages = {
   "financial": "Financial Data Sources",
   "financial/regular": "Regular / FMP Financial API",
   "financial/morningstar": "Morningstar Fundamentals API",
+  "financial/sec": "SEC Fundamentals API",
   "financial/statements": "Financial Statements API",
   "financial/ratios-growth": "Financial Ratios & Growth API",
   "bulk/download": "Bulk Data Download",

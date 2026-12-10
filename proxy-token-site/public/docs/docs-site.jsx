@@ -1,4 +1,4 @@
-import { UniverseCustomerBody, MorningstarCustomerBody, EodhdCustomerBody } from "./customer-financial.jsx";
+import { UniverseCustomerBody, MorningstarCustomerBody, SecCustomerBody, EodhdCustomerBody } from "./customer-financial.jsx";
 import PRODUCT_CATALOG from "../product-catalog.json";
 import API_CONTRACT from "./public-api-contract.json";
 import API_CONTRACT_SOURCE from "./api-contract-source.json";
@@ -564,7 +564,7 @@ function DocsSite({ initialTab = "proxy", hideTopbar = false } = {}) {
     window.addEventListener("keydown", closeMenu);
     return () => window.removeEventListener("keydown", closeMenu);
   }, []);
-  const referencePage = ["proxy", "ws", "fmp-fundamentals", "morningstar", "eodhd", "universe"].includes(tab);
+  const referencePage = ["proxy", "ws", "fmp-fundamentals", "morningstar", "sec", "eodhd", "universe"].includes(tab);
   const topic = NAV_GROUPS.flatMap(group => group.items).find(item => item.href === config.path);
   const title = article ? (isZh ? SECTION_ZH_LABELS[article.label] || article.label : article.label) : topic ? (isZh ? topic.label : topic.en) : "Documentation";
 
@@ -596,6 +596,7 @@ function DocsSite({ initialTab = "proxy", hideTopbar = false } = {}) {
     : config.tab === "universe" ? <UniverseCustomerBody articleId={article?.id} isZh={isZh} />
     : config.tab === "eodhd" ? <EodhdCustomerBody articleId={article?.id} isZh={isZh} />
     : config.tab === "morningstar" ? <MorningstarCustomerBody articleId={article?.id} isZh={isZh} />
+    : config.tab === "sec" ? <SecCustomerBody articleId={article?.id} isZh={isZh} />
     : page === "bulk" ? <BulkOrderBody />
     : config.tab === "ws" ? <WsUsageBody {...bodyProps} />
     : page === "schedule" ? <DataUpdates isZh={isZh} />
@@ -1610,7 +1611,8 @@ function BulkOrderBody() {
 
 function FinancialSourceSelector({ active }) {
   const sources = [
-    { id: "morningstar", title: "Morningstar", zh: "日度公司基本面", meta: "Daily fundamentals · Revenue · Cash flow · Valuation", href: DOC_PATHS.financialMorningstar, logo: PROVIDER_LOGOS.morningstar, alt: "Morningstar logo", recommended: true },
+    { id: "sec", title: "SEC fundamentals", zh: "SEC 财报（按申报日时点）", meta: "Filing-date PIT · Revenue · Income · Cash flow · Balance sheet", href: DOC_PATHS.financialSec },
+    { id: "morningstar", title: "Morningstar", zh: "日度公司基本面", meta: "Daily fundamentals · Revenue · Cash flow · Valuation", href: DOC_PATHS.financialMorningstar, logo: PROVIDER_LOGOS.morningstar, alt: "Morningstar logo" },
     { id: "eodhd", title: "Corporate events", zh: "财报、分红、拆股、并购与暂停交易事件", meta: "Earnings · Dividends · Splits · M&A · Halts", href: DOC_PATHS.financialEodhd },
     { id: "regular", title: "Regular / FMP", zh: "标准财务数据", meta: "50+ endpoints · statements · ratios · profiles", href: DOC_PATHS.financialRegular, logo: PROVIDER_LOGOS.fmp, alt: "FMP Data logo" },
   ];
@@ -1619,15 +1621,15 @@ function FinancialSourceSelector({ active }) {
       <div className="eyebrow" style={{ marginBottom: 9 }}>第一步 / Step 1</div>
       <h2 className="display-title" style={{ fontSize: 30, margin: "0 0 8px" }}>选择财务数据源 / Choose a financial data source</h2>
       <p style={{ color: "var(--ink-muted)", fontSize: 14, lineHeight: 1.6, margin: "0 0 14px" }}>
-        按需要选择公司基本面、公司事件或标准财务接口，各类数据的可用日期请分别查看。
-        <br/>Choose company fundamentals, company events or standard financial endpoints. Check available dates separately for each source.
+        按需要选择 SEC 财报、公司基本面、公司事件或标准财务接口，各类数据的可用日期请分别查看。
+        <br/>Choose SEC fundamentals, company fundamentals, company events or standard financial endpoints. Check available dates separately for each source.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
         {sources.map((source) => {
           const selected = active === source.id;
           return (
             <a key={source.id} href={source.href} aria-current={selected ? "page" : undefined} className="provider-source-card" style={{ color: "var(--ink-strong)", textDecoration: "none" }}>
-              {source.logo ? <img className="provider-source-logo" src={source.logo} alt={source.alt} loading="lazy" /> : <span className="provider-source-logo" aria-hidden="true" style={{ display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700 }}>EVT</span>}
+              {source.logo ? <img className="provider-source-logo" src={source.logo} alt={source.alt} loading="lazy" /> : <span className="provider-source-logo" aria-hidden="true" style={{ display: "grid", placeItems: "center", fontSize: 14, fontWeight: 700 }}>{source.id === "sec" ? "SEC" : "EVT"}</span>}
               <div>
                 <strong style={{ display: "block", fontSize: 17, marginBottom: 3 }}>{source.title}{source.recommended ? <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, color: "var(--accent-ink)", background: "var(--accent-soft)", border: "1px solid var(--accent-rule)", borderRadius: 20, padding: "1px 9px", marginLeft: 8, verticalAlign: "middle" }}>推荐 RECOMMENDED</span> : null}</strong>
                 <div style={{ fontSize: 13, color: "var(--ink-muted)", marginBottom: 5 }}>{source.zh}</div>
@@ -1691,9 +1693,9 @@ function FmpDataOverview({ articleId } = {}) {
         <br/><br/>
         FMP endpoints read a fixed saved snapshot. New reports, restatements and market prices are not added automatically. Quotes, ratings and analyst estimates are snapshot values, not current values.
       </p>
-      <p>需要更新的财报数据，请使用 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>（/v1/events/corporate/calendar）。<br/>For updated financial statement data use Morningstar; for upcoming earnings dates use <a href={DOC_PATHS.financialEodhd}>corporate events</a> (/v1/events/corporate/calendar).</p>
+      <p>需要持续更新的财报数据，请使用 <a href={DOC_PATHS.financialSec}>SEC 财报</a>或 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>（/v1/events/corporate/calendar）。<br/>For updated financial statement data use SEC fundamentals or Morningstar; for upcoming earnings dates use <a href={DOC_PATHS.financialEodhd}>corporate events</a> (/v1/events/corporate/calendar).</p>
       <h3 id="fmp-future-data-families" className="display-title" style={{ fontSize: 26, margin: "0 0 8px" }}>选择其他数据源 / Other data sources</h3>
-      <DocDesc zh="FMP 保留快照查询。持续更新的财报与事件数据分别由 Morningstar 和公司事件接口提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. Morningstar and the corporate events feed provide the separately updated financial statement and event data." />
+      <DocDesc zh="FMP 保留快照查询。持续更新的财报由 SEC 财报和 Morningstar 提供，事件数据由公司事件接口提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. SEC fundamentals and Morningstar provide continuously updated financial statement data, and the corporate events feed provides event data." />
     </DocContent>
   );
 }
