@@ -9,7 +9,7 @@ Use the documented public API contract. Explain documented access, delivery and 
 
 ## Current changes (2026-12-04)
 
-- Options history is scheduled for removal after **2026-12-31** (New York time): `/v1/history/options/bars` (and `/v1/options/bars`), `/v1/history/options/eod`, `/v1/history/options/trades`, `/v1/options/open_interest`, `/v3/option/history/*` and `/v3/option/at_time/quote`. Contracts, current snapshots, latest OI and the realtime options WebSocket stay. Tell users to download needed history before the deadline; do not build new long-lived integrations on these routes.
+- Options history stays available: the 2026-12-31 removal announced on 2026-12-04 is cancelled. The source is a tick-level options feed from 2016-01-01 (earlier dates are rejected). Besides bars/eod/OI/quote, use `/v1/history/options/trades`, `/v1/history/options/trade_quote` (one OCC `symbol`), `/v3/option/history/{trade,trade_quote}`, `/v3/option/history/greeks/first_order` and `/v3/option/history/greeks/implied_volatility` (set `interval`, e.g. `1m`), and `/v3/option/history/greeks/eod` (daily first/second/third-order Greeks, needs `start_date`/`end_date`). v3 history needs an exact `expiration` and at most 31 days per request; a session appears after the source's overnight processing, so a same-day request right after the close may return an empty `data` array.
 - Upcoming and historical company events use `/v1/events/corporate/{calendar,history,coverage}` (Premium). `/v1/events/eodhd/*` is frozen at its last capture (2026-10-27).
 - The stocks WebSocket (`/stream`) accepts live minute-bar subscriptions: `{"action":"subscribe","bars":["SPY"]}`. One connection accepts at most 500 subjects.
 

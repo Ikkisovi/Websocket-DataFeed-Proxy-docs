@@ -824,15 +824,12 @@ function Bilingual({ en, zh }) {
   return <>{lang === "zh" ? zh : en}</>;
 }
 
-const OPTIONS_HISTORY_SUNSET_ROUTES = ["/v1/history/options/bars", "/v1/options/bars", "/v1/history/options/eod", "/v1/history/options/trades", "/v1/options/open_interest", "/v3/option/history/*", "/v3/option/at_time/quote"];
 function OptionsHistorySunset({ isZh, style }) {
-  return <div className="callout" data-options-history-sunset="2026-12-31" style={{ marginBottom: 18, ...style }}>
-    <strong>{isZh ? "计划下线：期权历史接口将在 2026-12-31（美东时间）后停止服务。" : "Planned removal: options history endpoints stop after 2026-12-31 (New York time)."}</strong>{" "}
-    {isZh ? "受影响接口：" : "Affected routes: "}
-    {OPTIONS_HISTORY_SUNSET_ROUTES.map((route, i) => <React.Fragment key={route}>{i ? ", " : ""}<code>{route}</code></React.Fragment>)}
+  return <div className="callout" data-options-history-continued="2026-12-10" style={{ marginBottom: 18, ...style }}>
+    <strong>{isZh ? "期权历史接口继续提供：12 月 4 日公布的 2026-12-31 下线计划已取消。" : "Options history stays available: the 2026-12-31 retirement announced on December 4 is cancelled."}</strong>{" "}
     {isZh
-      ? "。合约目录、当前快照、最新 OI 和期权实时 WebSocket 不受影响。需要期权历史数据的用户请在截止日前自行下载并保存。"
-      : ". Contract lists, current snapshots, latest OI and the realtime options WebSocket are not affected. If you need options history, download and keep it before the deadline."}
+      ? "数据源升级：逐笔粒度，历史从 2016-01-01 起，新增逐笔成交、成交+报价、一阶 Greeks、隐含波动率和日终 Greeks。"
+      : "The data source is upgraded: tick level from 2016-01-01, with new trade, trade+quote, first-order Greeks, implied volatility and end-of-day Greeks endpoints."}
   </div>;
 }
 
@@ -3913,6 +3910,8 @@ for row in resp.json()["rows"]:
             ["Full snapshots / Greeks",       "/v1/options/snapshots",                                         "Latest quote, trade, Greeks, and implied volatility where available."],
             ["Quote / trade snapshots",       "/v1/options/snapshots/{quote,trade}",                           "Normalized latest quote and trade per OCC contract."],
             ["OI / OHLC snapshots",           "/v3/option/snapshot/open_interest, /v3/option/snapshot/ohlc",    "Exact-contract open-interest and OHLC snapshots."],
+            ["Trades / trade+quote history",  "/v1/history/options/{trades,trade_quote}, /v3/option/history/{trade,trade_quote}", "Tick-level OPRA trades from 2016-01-01; trade_quote adds the NBBO at the time of each trade."],
+            ["Greeks / IV history",           "/v3/option/history/greeks/{first_order,implied_volatility,eod}", "Interval-sampled first-order Greeks and IV, and end-of-day Greeks including second- and third-order fields, from 2016-01-01."],
             ["Direct options API",            "/v3/option/*",                                                  "Direct parameter endpoints using root, expiration, strike, and right with structured JSON output."],
           ].map(([area, route, behavior], i) => (
             <tr key={i}>
@@ -4183,34 +4182,74 @@ for row in data["data"][:5]:
           f"vol={row['volume']}")`}
       </pre>
 
-      <h2 id="post-v1-history-options-trades" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>POST /v1/history/options/trades</h2>
-      <p style={{ fontSize: 15, color: "var(--ink-muted)", margin: "0 0 12px" }}>
-        Historical option trade ticks by OCC symbol.
-        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>按 OCC 合约代码查询历史期权逐笔成交明细（Trade Ticks）。</span>
-      </p>
+      <h2 id="post-v1-history-options-trades" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v1/history/options/trades</h2>
+      <DocDesc
+        zh="按 OCC 合约代码查询历史期权逐笔成交。数据为逐笔 OPRA 成交（provider: thetadata），历史从 2016-01-01 起，不再受单页 1 万笔限制。主数据源还没有某天的数据时（例如当天收盘后、隔夜处理完成前），2024-02-01 之后的区间会改用备用成交源，并在 providers/coverage_roles 中标明。"
+        en="Historical option trade ticks by OCC symbol. Trades are tick-level OPRA data (provider: thetadata) from 2016-01-01, with no single-page 10,000-trade limit. When the primary source has no data for a day yet (for example after the close, before its overnight processing finishes), ranges on or after 2024-02-01 fall back to a secondary trade feed, labelled in providers/coverage_roles."
+      />
       <EndpointBadge method="GET/POST" path={`${REST_BASE}/v1/history/options/trades`} />
       <ParamTable rows={[
-        { name: "symbols",   type: "string",  required: true,  desc: "Comma-separated OCC option symbols" },
-        { name: "start",     type: "string",  required: true,  desc: "ISO 8601 datetime" },
-        { name: "end",       type: "string",  required: true,  desc: "ISO 8601 datetime" },
-        { name: "limit",     type: "integer", required: false, desc: "1–10000 (default: 1000)" },
-        { name: "page_token",type: "string",  required: false, desc: "Pagination token from previous response" },
+        { name: "symbols", type: "string", required: true, desc: "Comma-separated OCC option symbols", zh: "逗号分隔的 OCC 合约代码" },
+        { name: "start",   type: "string", required: true, desc: "Start date or ISO 8601 datetime", zh: "开始日期或 ISO 8601 时间" },
+        { name: "end",     type: "string", required: true, desc: "End date or ISO 8601 datetime", zh: "结束日期或 ISO 8601 时间" },
       ]} />
       <pre className="code" style={{ marginBottom: 12 }}>
-{`curl -X POST ${REST_BASE}/v1/history/options/trades \\
-  -H "Authorization: Bearer <TOKEN>" \\
-  -H "Content-Type: application/json" \\
-  -d '{"symbols":"AAPL260620C00200000","start":"2025-01-02T09:30:00Z","end":"2025-01-02T16:00:00Z"}'`}
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v1/history/options/trades?symbols=SPY261218C00680000&start=2026-12-08&end=2026-12-08"`}
       </pre>
-      <pre className="code" style={{ marginBottom: 40 }}>
-{`// Response — trades keyed by OCC symbol
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`// Response — trades keyed by OCC symbol (times are New York time)
 {
+  "provider": "thetadata",
+  "providers": { "SPY261218C00680000": "thetadata" },
+  "coverage_roles": { "SPY261218C00680000": "contract_dense_primary" },
   "trades": {
-    "AAPL260620C00200000": [
-      { "t": "2025-01-02T14:30:00Z", "x": "A", "p": 15.70, "s": 5, "c": ["@"] }
+    "SPY261218C00680000": [
+      { "t": "2026-12-08T12:57:19.121000-05:00", "x": "6", "p": 45.4, "s": 10, "c": ["130"], "i": 1827058794, "sequence": 1827058794 }
     ]
   },
   "next_page_token": null
+}`}
+      </pre>
+      <p style={{ fontSize: 13, color: "var(--ink-muted)", margin: "0 0 40px" }}>
+        In thetadata rows, <code>x</code> is the OPRA exchange code and <code>c</code> the OPRA condition code, both as numeric strings. Fallback rows keep letter codes; check <code>providers</code> before mixing them.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>thetadata 数据中 x 为 OPRA 交易所代码、c 为 OPRA 成交条件代码（数字字符串）；备用来源数据仍是字母代码，混用前请先看 providers。</span>
+      </p>
+
+      <h2 id="post-v1-history-options-trade-quote" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v1/history/options/trade_quote</h2>
+      <DocDesc
+        zh="单个 OCC 合约的逐笔成交，每笔附带成交时刻的 NBBO 买卖盘（bid/ask 及其数量、交易所、条件）。适合计算成交相对报价的位置（买方/卖方主动）和有效价差。返回格式与 /v3/option/history/trade_quote 相同。整条期权链请直接用 v3 接口。"
+        en="Every trade of one OCC contract, each with the NBBO at the time of the trade (bid/ask, sizes, exchanges and conditions). Use it to place trades relative to the quote (buyer- or seller-initiated) or to measure effective spreads. The response matches /v3/option/history/trade_quote; use the v3 endpoint for a whole chain."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v1/history/options/trade_quote`} />
+      <ParamTable rows={[
+        { name: "symbol",     type: "string", required: true,  desc: "Exactly one OCC contract, e.g. SPY261218C00680000", zh: "一个 OCC 合约代码，如 SPY261218C00680000" },
+        { name: "date",       type: "string", required: false, desc: "Single session (YYYYMMDD or YYYY-MM-DD)", zh: "单个交易日（YYYYMMDD 或 YYYY-MM-DD）" },
+        { name: "start / end",type: "string", required: false, desc: "Date range instead of date, up to 31 days", zh: "日期区间（替代 date），最多 31 天" },
+      ]} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v1/history/options/trade_quote?symbol=SPY261218C00680000&date=20261208"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 40 }}>
+{`// Response
+{
+  "endpoint": "/v3/option/history/trade_quote",
+  "method": "option_history_trade_quote",
+  "provider": "thetadata",
+  "count": 5,
+  "data": [
+    {
+      "symbol": "SPY", "expiration": "2026-12-18", "strike": 680.0, "right": "CALL",
+      "timestamp": "2026-12-08T12:57:19.121000-05:00", "sequence": 1827058794,
+      "price": 45.4, "size": 10, "exchange": 6, "condition": 130,
+      "ext_condition1": 255, "ext_condition2": 255, "ext_condition3": 255, "ext_condition4": 255,
+      "condition_flags": 0, "price_flags": 0, "volume_type": 0, "records_back": 0,
+      "quote_timestamp": "2026-12-08T12:57:18.075000-05:00",
+      "bid": 44.45, "bid_size": 156, "bid_exchange": 5, "bid_condition": 50,
+      "ask": 46.71, "ask_size": 157, "ask_exchange": 5, "ask_condition": 50
+    }
+  ]
 }`}
       </pre>
 
@@ -4439,11 +4478,16 @@ for sym, snap in data["snapshots"].items():
             ["/v3/option/snapshot/ohlc",         "Options snapshots", "Latest OHLC snapshot"],
             ["/v3/option/snapshot/quote",        "Options snapshots", "Latest NBBO quote snapshot"],
             ["/v3/option/snapshot/open_interest","Options snapshots", "Latest open-interest snapshot"],
-            ["/v3/option/history/eod",           "Options history · removed after 2026-12-31",   "Daily EOD summary"],
-            ["/v3/option/history/ohlc",          "Options history · removed after 2026-12-31",   "Historical OHLC bars"],
-            ["/v3/option/history/quote",         "Options history · removed after 2026-12-31",   "Historical quotes"],
-            ["/v3/option/history/open_interest", "Options history · removed after 2026-12-31",   "Historical open interest"],
-            ["/v3/option/at_time/quote",         "Options history · removed after 2026-12-31",   "Quote at a timestamp"],
+            ["/v3/option/history/eod",           "Options history",   "Daily EOD summary"],
+            ["/v3/option/history/ohlc",          "Options history",   "Historical OHLC bars"],
+            ["/v3/option/history/quote",         "Options history",   "Historical quotes"],
+            ["/v3/option/history/open_interest", "Options history",   "Historical open interest"],
+            ["/v3/option/at_time/quote",         "Options history",   "Quote at a timestamp"],
+            ["/v3/option/history/trade",         "Options history",   "Every OPRA trade (tick level, 2016+)"],
+            ["/v3/option/history/trade_quote",   "Options history",   "Every trade with the NBBO at trade time"],
+            ["/v3/option/history/greeks/first_order", "Options history", "First-order Greeks and IV sampled by interval"],
+            ["/v3/option/history/greeks/implied_volatility", "Options history", "Bid / mid / ask IV sampled by interval"],
+            ["/v3/option/history/greeks/eod",    "Options history",   "End-of-day Greeks incl. second/third order"],
           ].map(([endpoint, access, notes], i) => (
             <tr key={i}>
               <td style={{ fontFamily: "var(--f-mono)", fontSize: 11 }}>{endpoint}</td>
@@ -4511,6 +4555,116 @@ curl -H "Authorization: Bearer <TOKEN>" \\
       <p style={{ fontSize: 14, color: "var(--ink-muted)", margin: "0 0 48px" }}>
         Rules: <code>time</code> is ET; <code>date</code> is shorthand for the same-day range, and wildcard queries accept a single session only — split multi-day ranges day by day. Enumerate with <code>/v3/option/list/contracts/quote</code> before blind-pulling. Limits: 3 concurrent historical requests per user, 5 req/s, 45 s timeout; back off on <code>429</code>/<code>502</code> and checkpoint client-side so runs resume.
         <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>规则：time 为美东时间；date 等同于当日区间；通配只接受单日，多年区间请逐天拆分。盲拉前先用合约列表枚举。限流：每用户 3 并发、5 请求/秒、45 秒超时；遇到 429/502 请退避重试，客户端做好断点续传。</span>
+      </p>
+
+      <h3 id="post-v3-option-history-trade" style={{ fontSize: 16, fontWeight: 500, margin: "20px 0 8px", color: "var(--ink-strong)" }}>Trade and trade+quote history — /v3/option/history/trade, /v3/option/history/trade_quote</h3>
+      <DocDesc
+        zh="按标的、到期日查询逐笔 OPRA 成交；trade_quote 在每笔成交上附带成交时刻的 NBBO。strike 和 right 可用 * / both 取整条到期日的链，日期最多 31 天。字段见上方 /v1/history/options/trade_quote。"
+        en="Every OPRA trade for a root and expiration; trade_quote adds the NBBO at the time of each trade. Use strike=* and right=both for the whole expiration, with up to 31 days per request. Fields are listed under /v1/history/options/trade_quote above."
+      />
+      <pre className="code" style={{ marginBottom: 40 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/history/trade?root=SPY&expiration=20261218&strike=680&right=call&date=20261208"
+
+curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/history/trade_quote?root=SPY&expiration=20261218&strike=*&right=both&date=20261208"`}
+      </pre>
+
+      <h2 id="post-v3-option-history-greeks" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/history/greeks/first_order</h2>
+      <DocDesc
+        zh="历史一阶 Greeks：delta、theta、vega、rho、epsilon、lambda 以及隐含波动率，按 interval 在盘中采样（09:30–16:00 美东）。Greeks 用期权和标的的中间价计算，利率默认 SOFR。iv_error 表示 IV 求解误差，报价为 0 或无效时 IV 和 Greeks 为 0、iv_error 较大，请过滤。"
+        en="Historical first-order Greeks — delta, theta, vega, rho, epsilon, lambda — plus implied volatility, sampled intraday by interval (09:30–16:00 New York). They are computed from the option and underlying midpoints with SOFR as the default rate. iv_error is the IV solver error; when the quote is zero or invalid, IV and Greeks are 0 with a large iv_error, so filter those rows."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/history/greeks/first_order`} />
+      <ParamTable rows={[
+        { name: "root",         type: "string",  required: true,  desc: "Underlying root, e.g. SPY", zh: "标的代码，如 SPY" },
+        { name: "expiration",   type: "string",  required: true,  desc: "Exact expiration, YYYYMMDD", zh: "具体到期日，YYYYMMDD" },
+        { name: "strike",       type: "string",  required: false, desc: "Strike in dollars, or * for all (default *)", zh: "行权价（美元），* 表示全部" },
+        { name: "right",        type: "string",  required: false, desc: "call | put | both (default both)", zh: "call / put / both" },
+        { name: "date",         type: "string",  required: false, desc: "Single session, YYYYMMDD", zh: "单个交易日" },
+        { name: "start_date / end_date", type: "string", required: false, desc: "Range instead of date, up to 31 days", zh: "日期区间，最多 31 天" },
+        { name: "interval",     type: "string",  required: false, desc: "Sampling interval, e.g. 1m, 5m, 1h (default 1s; set it explicitly)", zh: "采样间隔，如 1m、5m、1h（默认 1s，建议显式设置）" },
+        { name: "strike_range", type: "integer", required: false, desc: "Limit to N strikes around the money", zh: "只取平值附近 N 个行权价" },
+      ]} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/history/greeks/first_order?root=SPY&expiration=20261218&strike=680&right=call&date=20261208&interval=1m"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`// Response
+{
+  "endpoint": "/v3/option/history/greeks/first_order",
+  "method": "option_history_greeks_first_order",
+  "provider": "thetadata",
+  "count": 391,
+  "data": [
+    {
+      "symbol": "SPY", "expiration": "2026-12-18", "strike": 680.0, "right": "CALL",
+      "timestamp": "2026-12-08T10:00:00-05:00",
+      "bid": 43.75, "ask": 46.54,
+      "delta": 0.9066, "theta": -0.3547, "vega": 19.9653, "rho": 16.7189, "epsilon": -17.9556, "lambda": 14.5186,
+      "implied_vol": 0.2899, "iv_error": 0.0,
+      "underlying_timestamp": "2026-12-08T10:00:00-05:00", "underlying_price": 722.87
+    }
+  ]
+}`}
+      </pre>
+      <p style={{ fontSize: 13, color: "var(--ink-muted)", margin: "0 0 40px" }}>
+        Gamma and other second-/third-order Greeks are not part of the intraday first-order series; use <code>/v3/option/history/greeks/eod</code> for a daily value. Current-session Greeks come from <code>/v1/options/snapshots</code>.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>盘中一阶序列不含 gamma 等二阶、三阶 Greeks，需要日度值请用 greeks/eod；当前交易日的 Greeks 用 /v1/options/snapshots。</span>
+      </p>
+
+      <h2 id="post-v3-option-history-implied-volatility" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/history/greeks/implied_volatility</h2>
+      <DocDesc
+        zh="历史隐含波动率：分别用 bid、中间价、ask 求出的三档 IV，按 interval 采样。参数与 greeks/first_order 相同。可用 bid/ask IV 的差衡量报价宽度对 IV 的影响。"
+        en="Historical implied volatility solved separately from the bid, the midpoint and the ask, sampled by interval. Parameters match greeks/first_order. The gap between bid and ask IV shows how much the quote width moves IV."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/history/greeks/implied_volatility`} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/history/greeks/implied_volatility?root=SPY&expiration=20261218&strike=680&right=call&date=20261208&interval=1m"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 40 }}>
+{`// Response row
+{
+  "symbol": "SPY", "expiration": "2026-12-18", "strike": 680.0, "right": "CALL",
+  "timestamp": "2026-12-08T10:00:00-05:00",
+  "bid": 43.75, "bid_implied_vol": 0.1821,
+  "midpoint": 45.14, "implied_vol": 0.2899,
+  "ask": 46.54, "ask_implied_vol": 0.3503,
+  "iv_error": 0.0,
+  "underlying_timestamp": "2026-12-08T10:00:00-05:00", "underlying_price": 722.87
+}`}
+      </pre>
+
+      <h2 id="post-v3-option-history-greeks-eod" className="display-title" style={{ fontSize: 28, margin: "0 0 8px" }}>GET/POST /v3/option/history/greeks/eod</h2>
+      <DocDesc
+        zh="日终 Greeks：每个交易日一行，包含当日 OHLC、成交量、收盘 NBBO、IV，以及一阶（delta、theta、vega、rho、epsilon、lambda）、二阶（gamma、vanna、charm、vomma、veta、vera）和三阶（speed、zomma、color、ultima）Greeks，另有 d1、d2、dual_delta、dual_gamma。需要 start_date 和 end_date（最多 31 天）；可用 max_dte、strike_range 缩小整链请求。"
+        en="End-of-day Greeks: one row per session with the day's OHLC, volume, closing NBBO and IV, plus first-order (delta, theta, vega, rho, epsilon, lambda), second-order (gamma, vanna, charm, vomma, veta, vera) and third-order (speed, zomma, color, ultima) Greeks, and d1, d2, dual_delta, dual_gamma. start_date and end_date are required (up to 31 days); max_dte and strike_range narrow whole-chain requests."
+      />
+      <EndpointBadge method="GET/POST" path={`${REST_BASE}/v3/option/history/greeks/eod`} />
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`curl -H "Authorization: Bearer <TOKEN>" \\
+  "${REST_BASE}/v3/option/history/greeks/eod?root=SPY&expiration=20261218&strike=680&right=call&start_date=20261207&end_date=20261208"`}
+      </pre>
+      <pre className="code" style={{ marginBottom: 12 }}>
+{`// Response row
+{
+  "symbol": "SPY", "expiration": "2026-12-18", "strike": 680.0, "right": "CALL",
+  "timestamp": "2026-12-08T15:32:35.005000-05:00",
+  "open": 45.4, "high": 46.99, "low": 45.4, "close": 46.99, "volume": 32, "count": 5,
+  "bid": 44.24, "bid_size": 4, "ask": 46.96, "ask_size": 11,
+  "implied_vol": 0.2308, "iv_error": 0.0,
+  "delta": 0.9555, "theta": -0.1991, "vega": 11.2545, "rho": 17.7138, "epsilon": -18.9631, "lambda": 15.1788,
+  "gamma": 0.0033, "vanna": -0.6762, "charm": 2.7526, "vomma": 137.9227, "veta": 766.8358, "vera": -13.7283,
+  "speed": -0.0002, "zomma": 0.0268, "color": 0.1072, "ultima": -102.5735,
+  "d1": 1.7011, "d2": 1.6629, "dual_delta": -0.9508, "dual_gamma": 0.0038,
+  "underlying_timestamp": "2026-12-08T17:15:07.016000-05:00", "underlying_price": 724.36
+}`}
+      </pre>
+      <p style={{ fontSize: 14, color: "var(--ink-muted)", margin: "0 0 48px" }}>
+        Shared rules for these history endpoints: <code>expiration</code> must be an exact date; one request covers at most 31 days; history starts on 2016-01-01 (earlier dates are rejected by the data source). A session becomes available after the data source's overnight processing — right after the close a same-day request can return an empty <code>data</code> array. Oversized responses return <code>422 native_response_budget_exceeded</code> with no partial rows: narrow <code>strike</code>/<code>strike_range</code>, shorten the dates or use a larger <code>interval</code>. Limits: 3 concurrent historical requests per user; back off on <code>429</code>/<code>502</code> using <code>Retry-After</code>.
+        <br/><span style={{ color: "var(--ink-soft)", fontSize: 13 }}>通用规则：expiration 必须是具体日期；单次最多 31 天；历史从 2016-01-01 起（更早日期会被数据源拒绝）。某个交易日要等数据源隔夜处理完成后才有数据，收盘后立即查当天可能返回空 data。响应超限返回 422 native_response_budget_exceeded，不返回部分数据：请缩小行权价范围、缩短日期或加大 interval。限流：每用户 3 个历史并发；遇到 429/502 按 Retry-After 退避。</span>
       </p>
 
       {/* ── Crypto ── */}
