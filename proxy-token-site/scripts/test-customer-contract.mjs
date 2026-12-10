@@ -48,7 +48,7 @@ const cases = [
   ["/docs/financial/regular/fmp-snapshot-boundary/", [/Fixed snapshot, no automatic updates/, /not current values/, /Morningstar/, /corporate events/i]],
   ["/docs/financial/regular/fmp-quote/", [/Fixed snapshot/, /No automatic updates/, /does not automatically receive/]],
   ["/docs/financial/statements/fmp-income-statement/", [/Fixed snapshot/, /No automatic updates/, /does not automatically receive/]],
-  ["/docs/financial/regular/fmp-calendar-support/", [/earnings-calendar/, /dividends-calendar/, /501/, /events\/corporate\/calendar/, /Morningstar/, /06:00/]],
+  ["/docs/financial/regular/fmp-calendar-support/", [/earnings-calendar/, /dividends-calendar/, /501/, /events\/corporate\/calendar/, /fundamentals\/sec\/history/, /Morningstar/, /2026-10-26/, /05:00/]],
   ["/docs/market/overview/tiers-permissions/", [/GET \/api\/product-catalog/, /Permanent/, /independent.*expiry/i, /Trial is retired/, /31 days/, /nearest 2 upcoming expiries/]],
   ["/docs/market/overview/free-plan-usage/", [/31 calendar days/, /nearest 2 upcoming expiration/, /All six channels/, /boats/]],
   ["/docs/market/crypto-news/post-v1-history-news/", [/Premium only/]],
@@ -110,7 +110,7 @@ for (const [path, patterns] of cases) {
   if (path.endsWith("/fmp-calendar-support/")) {
     const schedule = main.querySelector("[data-financial-refresh-schedule]");
     assert(schedule, path);
-    assert.match(schedule.textContent, /06:00 Pacific time/);
+    assert.match(schedule.textContent, /05:00 New York time/);
     assert.match(schedule.textContent, /latest data date/);
     assert(schedule.textContent.length < 220, "Refresh guidance should be one short sentence");
     assert.doesNotMatch(schedule.textContent, /UTC-8|UTC-7/);

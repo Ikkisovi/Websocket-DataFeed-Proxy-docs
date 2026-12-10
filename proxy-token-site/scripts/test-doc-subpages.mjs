@@ -49,7 +49,7 @@ home.window.close();
 const tokenBundle = fs.readFileSync(new URL("../public/assets/token-page.js", import.meta.url), "utf8");
 for (const language of ["zh", "en"]) {
   const embedded = await render("/", language, tokenBundle);
-  for (const [path, times] of [["/docs/financial/eodhd/", [/06:45/, /18:15/]], ["/docs/financial/morningstar/", [/06:00/, /09:00/]], ["/docs/financial/sec/", [/05:00/]]]) {
+  for (const [path, times] of [["/docs/financial/eodhd/", [/06:45/, /18:15/]], ["/docs/financial/morningstar/", [/2026-10-26/]], ["/docs/financial/sec/", [/05:00/]]]) {
     const link = embedded.window.document.querySelector(`a[href="${path}"]`);
     assert(link, `Embedded homepage is missing ${path}`);
     for (const time of times) assert.match(link.textContent, time);
@@ -70,10 +70,9 @@ for (const language of ["zh", "en"]) {
       assert.match(schedule.textContent, /18:15/);
       assert.match(schedule.textContent, /coverage/);
     } else {
-      assert.match(schedule.textContent, /06:00/);
-      assert.match(schedule.textContent, /09:00/);
+      assert.match(schedule.textContent, /2026-10-26/);
       assert.match(schedule.textContent, /coverage/);
-      assert.match(schedule.textContent, language === "zh" ? /夏令时/ : /daylight saving/);
+      assert.match(schedule.textContent, language === "zh" ? /SEC 财报/ : /SEC fundamentals/);
     }
     page.window.LeandataI18n.destroy();
     page.window.close();

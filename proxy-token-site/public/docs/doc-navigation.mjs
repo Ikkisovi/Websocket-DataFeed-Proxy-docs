@@ -51,7 +51,7 @@ const NAV_GROUPS = [
       { label: "Universe 股票名单", en: "Universe member lists", desc: "Members · Saved versions", href: DOC_PATHS.universes },
       { label: "公司事件", en: "Corporate events", desc: "Earnings · Dividends · Splits · M&A · Halts", update: { zh: "每日纽约 06:45 / 18:15 两轮装载", en: "Loaded daily at 06:45 / 18:15 ET" }, href: DOC_PATHS.financialEodhd },
       { label: "SEC 财报", en: "SEC fundamentals", desc: "Filing-date PIT · 18 fields · 2015+", update: { zh: "每日纽约 05:00，工作日盘中多轮增量", en: "Daily 05:00 ET plus intraday refreshes on weekdays" }, href: DOC_PATHS.financialSec },
-      { label: "Morningstar", en: "Morningstar", desc: "Daily wide fundamentals", update: { zh: "每日美西 06:00 / 纽约 09:00 起更新", en: "Daily from 06:00 PT / 09:00 ET" }, href: DOC_PATHS.financialMorningstar },
+      { label: "Morningstar", en: "Morningstar", desc: "Fundamentals history", update: { zh: "已停更于 2026-10-26，仅供历史查询", en: "Frozen at 2026-10-26; history only" }, href: DOC_PATHS.financialMorningstar },
       { label: "Regular / FMP", en: "Regular / FMP", desc: "50+ standard endpoints", href: DOC_PATHS.financialRegular },
       { label: "财务三表", en: "Financial statements", desc: "Income · Balance · Cashflow", href: DOC_PATHS.financialStatements },
       { label: "比率与增长", en: "Ratios & growth", desc: "Ratios · Growth", href: DOC_PATHS.financialRatios },

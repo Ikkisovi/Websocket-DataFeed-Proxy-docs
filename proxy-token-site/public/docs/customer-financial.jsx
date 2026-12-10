@@ -3,15 +3,14 @@ import { DocContent } from "./doc-components.jsx";
 import { DOC_PATHS, docArticlePath } from "./doc-navigation.mjs";
 
 const EXAMPLE_VERSION = "ca3a6c3e75980b9a66f9d71e250b37258e6713b1839e47dbdfde3163bdbc3bdd";
-const PREMIUM_EN = "Included with your active Premium account: Morningstar fundamentals, corporate events and universe member lists. Use your existing token. No extra purchase or new token is needed.";
-const PREMIUM_ZH = "有效 Premium 账户已包含 Morningstar 基本面、公司事件和 universe 股票名单。沿用现有 token 即可，无需额外购买或新建 token。";
+const PREMIUM_EN = "Included with your active Premium account: Morningstar fundamentals history (frozen at 2026-10-26), corporate events and universe member lists. Use your existing token. No extra purchase or new token is needed.";
+const PREMIUM_ZH = "有效 Premium 账户已包含 Morningstar 基本面历史（已停更于 2026-10-26）、公司事件和 universe 股票名单。沿用现有 token 即可，无需额外购买或新建 token。";
 function Premium({ isZh }) { return <p className="callout">{isZh ? PREMIUM_ZH : PREMIUM_EN}</p>; }
 function DailyUpdate({ isZh }) {
   return <div className="callout" data-update-schedule="true">
-    <strong>{isZh ? "更新时间：每日美西早上 06:00 / 纽约早上 09:00 起。" : "Daily updates start at 06:00 Pacific / 09:00 New York."}</strong>{" "}
-    {isZh
-      ? "采集与校验后陆续可查，并非整点全部到账；周末、休市或来源延迟时，可用日期可能不变。请通过本数据集的 coverage 接口确认实际可用日期。时间随美国夏令时切换。"
-      : "Data becomes available after collection and validation, rather than all at once. Available dates may stay unchanged on weekends, market holidays or when the source is delayed. Check this dataset's coverage endpoint for actual available dates. Times follow US daylight saving changes."}
+    <strong>{isZh ? "已停更：Morningstar 日度数据的最后一个交易日是 2026-10-26，之后不再更新；历史数据仍可查询。需要持续更新的财报请使用 SEC 财报。" : "No longer updated: the last Morningstar daily session is 2026-10-26 and nothing newer will be added; history stays queryable. Use SEC fundamentals for continuously updated financial statements."}</strong>{" "}
+    {isZh ? "coverage 接口会显示 2026-10-26 之后的交易日均无观测值，这是停更，不是缺数据。" : "The coverage endpoint shows no observed sessions after 2026-10-26; that is the freeze, not missing data."}{" "}
+    <a href={DOC_PATHS.financialSec}>{isZh ? "SEC 财报 →" : "SEC fundamentals →"}</a>
   </div>;
 }
 function Fields({ isZh, rows }) {
@@ -180,9 +179,12 @@ export function SecCustomerBody({ articleId, isZh }) {
       ["start / end", "YYYY-MM-DD. end defaults to today and start to 30 days before end.", "YYYY-MM-DD。end 默认今天，start 默认 end 前 30 天。"],
       ["limit", "Rows per request, default 5000, at most 10000. truncated: true means more rows matched; narrow the symbols, fields or dates.", "每次返回行数，默认 5000，最多 10000。truncated 为 true 表示还有更多匹配行，请缩小股票、字段或日期。"],
       ["rows[].sid", "Stable security ID; use it to join across ticker changes.", "稳定的证券 ID；代码变更时用它关联。"],
+      ["rows[].symbol / stored_symbol", "symbol is the company's current ticker. stored_symbol appears when the archive keeps an older ticker for the same security (JPM is archived as CMB).", "symbol 为公司当前代码；归档中保存的是同一证券的旧代码时（例如 JPM 归档为 CMB），另给出 stored_symbol。"],
+      ["resolved / unresolved", "How each requested symbol was matched to security IDs; unresolved symbols matched nothing.", "每个请求代码匹配到的证券 ID；unresolved 为没有匹配的代码。"],
       ["rows[].start_date / end_date", "First and last session on which the value applies.", "该数值生效的第一个和最后一个交易日。"],
       ["rows[].filed_date", "The SEC filing the value comes from; the value is visible only after this date.", "数值来源的 SEC 申报日期；只在该日期之后可见。"],
     ]} />
+    <p>{t("Request current tickers (JPM, META, BRK.B or BRK-B). Current tickers always win over archived ones, so TRV means Travelers even though Citigroup's archived ticker is TRV. A company with several share classes or predecessor securities can return more than one sid for one ticker; keep the sid with each row.", "请使用当前代码查询（如 JPM、META、BRK.B 或 BRK-B）。当前代码优先于归档代码：例如花旗的归档代码是 TRV，但查询 TRV 返回的是 Travelers。有多个股票类别或前身证券的公司，同一代码可能返回多个 sid，请随行保留 sid。")}</p>
     <h3>{t("Fields", "字段")}</h3>
     <Fields isZh={isZh} rows={SEC_FIELD_ROWS} />
     <p>{t("A trailing-twelve-month value is not stored; sum the last four quarterly (_3m) values yourself, keeping each one's filing date.", "不直接提供 TTM（滚动十二个月）数值；如需要，请自行把最近四个单季（_3m）相加，并保留各自的申报日期。")}</p>
@@ -199,6 +201,7 @@ export function SecCustomerBody({ articleId, isZh }) {
       ["validation", "Per-field agreement with Morningstar on index-member sessions from 2018-01-02: exact (within 0.1%), within_1pct, reference_only (Morningstar has a value, SEC does not) and build_only (the reverse).", "各字段与 Morningstar 在 2018-01-02 以来指数成员交易日上的一致率：exact（误差 0.1% 以内）、within_1pct、reference_only（Morningstar 有值、SEC 没有）和 build_only（反之）。"],
     ]} />
     <p>{t("Agreement differs by field: for example net income matches Morningstar exactly on about 95% of cells, cash and equivalents on about 86% and quarterly capital expenditure on about 81%. Read validation for the field you use before treating the two sources as interchangeable.", "各字段一致率不同：例如净利润约 95% 的单元格与 Morningstar 完全一致，现金及等价物约 86%，单季资本开支约 81%。把两个来源当作可互换之前，请先查看所用字段的 validation。")}</p>
+    <p>{t("Foreign private issuers that file only 6-K reports carry no SEC financial data and do not appear here, even when they are index members.", "只提交 6-K 的外国私人发行人没有 SEC 财务数据，即使是指数成员也不会出现在这里。")}</p>
     <p>{t("For 401 or 403, check your token and plan; for a temporary 503, retry later — an unavailable archive returns an error, never an empty answer.", "遇到 401 或 403，请检查 token 和套餐；临时 503 请稍后重试——归档不可用时返回错误，不会返回空结果。")}</p>
   </DocContent>;
 }

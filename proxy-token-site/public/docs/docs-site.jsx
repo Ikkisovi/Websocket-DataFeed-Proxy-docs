@@ -1612,7 +1612,7 @@ function BulkOrderBody() {
 function FinancialSourceSelector({ active }) {
   const sources = [
     { id: "sec", title: "SEC fundamentals", zh: "SEC 财报（按申报日时点）", meta: "Filing-date PIT · Revenue · Income · Cash flow · Balance sheet", href: DOC_PATHS.financialSec },
-    { id: "morningstar", title: "Morningstar", zh: "日度公司基本面", meta: "Daily fundamentals · Revenue · Cash flow · Valuation", href: DOC_PATHS.financialMorningstar, logo: PROVIDER_LOGOS.morningstar, alt: "Morningstar logo" },
+    { id: "morningstar", title: "Morningstar", zh: "公司基本面历史（已停更）", meta: "Frozen at 2026-10-26 · history only", href: DOC_PATHS.financialMorningstar, logo: PROVIDER_LOGOS.morningstar, alt: "Morningstar logo" },
     { id: "eodhd", title: "Corporate events", zh: "财报、分红、拆股、并购与暂停交易事件", meta: "Earnings · Dividends · Splits · M&A · Halts", href: DOC_PATHS.financialEodhd },
     { id: "regular", title: "Regular / FMP", zh: "标准财务数据", meta: "50+ endpoints · statements · ratios · profiles", href: DOC_PATHS.financialRegular, logo: PROVIDER_LOGOS.fmp, alt: "FMP Data logo" },
   ];
@@ -1693,9 +1693,9 @@ function FmpDataOverview({ articleId } = {}) {
         <br/><br/>
         FMP endpoints read a fixed saved snapshot. New reports, restatements and market prices are not added automatically. Quotes, ratings and analyst estimates are snapshot values, not current values.
       </p>
-      <p>需要持续更新的财报数据，请使用 <a href={DOC_PATHS.financialSec}>SEC 财报</a>或 <a href={DOC_PATHS.financialMorningstar}>Morningstar</a>；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>（/v1/events/corporate/calendar）。<br/>For updated financial statement data use SEC fundamentals or Morningstar; for upcoming earnings dates use <a href={DOC_PATHS.financialEodhd}>corporate events</a> (/v1/events/corporate/calendar).</p>
+      <p>需要持续更新的财报数据，请使用 <a href={DOC_PATHS.financialSec}>SEC 财报</a>（<a href={DOC_PATHS.financialMorningstar}>Morningstar</a> 日度数据已停更于 2026-10-26，仅供历史查询）；未来财报日期请使用 <a href={DOC_PATHS.financialEodhd}>公司事件</a>（/v1/events/corporate/calendar）。<br/>For updated financial statement data use SEC fundamentals (Morningstar daily data is frozen at 2026-10-26, history only); for upcoming earnings dates use <a href={DOC_PATHS.financialEodhd}>corporate events</a> (/v1/events/corporate/calendar).</p>
       <h3 id="fmp-future-data-families" className="display-title" style={{ fontSize: 26, margin: "0 0 8px" }}>选择其他数据源 / Other data sources</h3>
-      <DocDesc zh="FMP 保留快照查询。持续更新的财报由 SEC 财报和 Morningstar 提供，事件数据由公司事件接口提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. SEC fundamentals and Morningstar provide continuously updated financial statement data, and the corporate events feed provides event data." />
+      <DocDesc zh="FMP 保留快照查询。持续更新的财报由 SEC 财报提供（Morningstar 已停更于 2026-10-26），事件数据由公司事件接口提供，请按所需数据选择接口。" en="FMP remains available for snapshot queries. SEC fundamentals provide continuously updated financial statement data (Morningstar is frozen at 2026-10-26), and the corporate events feed provides event data." />
     </DocContent>
   );
 }
@@ -2010,12 +2010,13 @@ Content-Type: application/json
       </p>
 
       <h2 id="fmp-calendar-support" className="display-title" style={{ fontSize: 28 }}>财报日历与财报数据 / Earnings calendar & financials</h2>
-      <DocDesc zh="未来的财报发布日期使用公司事件接口；营收、净利润、现金流等财报数据使用 Morningstar。" en="Use the corporate events feed for upcoming earnings dates and Morningstar for revenue, net income, cash flow and other financial statement data." />
+      <DocDesc zh="未来的财报发布日期使用公司事件接口；营收、净利润、现金流等财报数据使用 SEC 财报（Morningstar 已停更于 2026-10-26）。" en="Use the corporate events feed for upcoming earnings dates and SEC fundamentals for revenue, net income, cash flow and other financial statement data (Morningstar is frozen at 2026-10-26)." />
       <DailyFinancialRefresh />
       <BilingualDataTable columns={[["Need", "需求"], ["Endpoint", "使用接口"]]} rows={[
         [["Upcoming earnings dates", "未来财报日期"], <a href={DOC_PATHS.financialEodhd}>/v1/events/corporate/calendar?types=earnings_scheduled</a>],
         [["Dividends and ex-dividend dates", "分红与除息日"], <a href={DOC_PATHS.financialEodhd}>/v1/events/corporate/calendar?types=dividend</a>],
-        [["Financial statement data", "财报基本面数据"], <a href={DOC_PATHS.financialMorningstar}>Morningstar · /v1/fundamentals/morningstar/v3/history</a>],
+        [["Financial statement data", "财报基本面数据"], <a href={DOC_PATHS.financialSec}>SEC · /v1/fundamentals/sec/history</a>],
+        [["Fundamentals history to 2026-10-26", "2026-10-26 之前的基本面历史"], <a href={DOC_PATHS.financialMorningstar}>Morningstar · /v1/fundamentals/morningstar/v3/history</a>],
       ]} />
       <p>{isZh ? "旧的 /stable/earnings-calendar 和 /stable/dividends-calendar 接口仍返回 501，请使用上述公司事件接口。" : "The older /stable/earnings-calendar and /stable/dividends-calendar routes still return 501. Use the corporate events endpoints above."}</p>
 
@@ -2065,7 +2066,7 @@ function DailyFinancialRefresh() {
   const isZh = useCurrentLanguage() === "zh";
   return <p data-financial-refresh-schedule style={{ fontSize: 13, color: "var(--ink-muted)", marginBottom: 20 }}>
     <strong>{isZh ? "更新频率：" : "Updates: "}</strong>
-    {isZh ? "预计每天美西早上 06:00 起更新（PST/PDT）。最新数据日期可在覆盖范围接口中查看。" : "Expected daily from 06:00 Pacific time (PST/PDT). Check the coverage endpoint for the latest data date."}
+    {isZh ? "SEC 财报每天纽约 05:00 起更新，公司事件 06:45 / 18:15 装载；最新数据日期以 coverage 为准。" : "SEC fundamentals update daily from 05:00 New York time; corporate events load at 06:45 and 18:15. Check coverage for the latest data date."}
   </p>;
 }
 
